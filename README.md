@@ -21,8 +21,16 @@ If you aren't sure, open a tracking issue here and ask.
 ## Proposals and ADRs
 
 Proposals and [Architecture Decision Records](https://gemara.openssf.org/adrs/) do different jobs.
-A proposal argues for a change and tracks it until it ships. An ADR records a decision that has been
-made. An accepted proposal often produces one or more ADRs; link them from the proposal.
+A proposal argues for a change and tracks it until it ships. An ADR records a decision that has
+already been made.
+
+New ideas start here, not as ADRs. When a proposal reaches `implementable`, write an ADR in the
+[website repository](https://github.com/gemaraproj/website/tree/main/adrs) for each architectural
+decision it makes, with status `Accepted`. Link each ADR from the proposal's `related-adrs` field,
+and link the proposal from the ADR.
+
+A design decision that doesn't meet the criteria above can go straight to an ADR, as long as it
+isn't contested. If reviewers disagree on the ADR, move the discussion to a proposal.
 
 ## Process
 
@@ -35,7 +43,8 @@ made. An accepted proposal often produces one or more ADRs; link them from the p
    those sections are ready. Maintainers can then agree that the problem is worth solving before you
    write the full design.
 4. **Complete the design.** When the proposal is ready to build, set `status: implementable` and ask
-   for review. A maintainer approval on the pull request accepts it.
+   for review. A maintainer approval on the pull request accepts it. Then record its architectural
+   decisions as ADRs (see [Proposals and ADRs](#proposals-and-adrs)).
 5. **Build it.** Link the implementation pull requests from the tracking issue. Update the proposal if
    the design changes along the way.
 6. **Close it out.** When the change ships, set `status: implemented` and close the tracking issue.
