@@ -1,0 +1,35 @@
+---
+name: Enhancement
+description: Track a proposal for a significant change to Gemara
+title: "[Enhancement]: "
+labels:
+  - needs-triage
+  - enhancement
+body:
+  - type: textarea
+    attributes:
+      label: Summary
+      description: One or two sentences describing the change.
+    validations:
+      required: true
+
+  - type: textarea
+    attributes:
+      label: Motivation
+      description: What problem does this solve, and for whom?
+    validations:
+      required: true
+
+  - type: input
+    attributes:
+      label: Affected repositories
+      placeholder: gemaraproj/gemara, gemaraproj/go-gemara
+    validations:
+      required: false
+
+  - type: textarea
+    attributes:
+      label: Proposal pull requests
+      description: Link the proposal pull request here once it is open.
+    validations:
+      required: false

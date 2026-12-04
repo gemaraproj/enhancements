@@ -1,0 +1,6 @@
+---
+blank_issues_enabled: false
+contact_links:
+  - name: Bug reports and small features
+    url: https://github.com/gemaraproj/gemara/issues/new/choose
+    about: Changes that don't need a proposal go to the Gemara repository.
