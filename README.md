@@ -18,19 +18,16 @@ You don't need a proposal for bug fixes, documentation updates, new test cases, 
 backward-compatible additions. Open an issue or a pull request in the affected repository instead.
 If you aren't sure, open a tracking issue here and ask.
 
-## Proposals and ADRs
+## Recording decisions
 
-Proposals and [Architecture Decision Records](https://gemara.openssf.org/adrs/) do different jobs.
-A proposal argues for a change and tracks it until it ships. An ADR records a decision that has
-already been made.
+Gemara no longer writes Architecture Decision Records (ADRs). The
+[existing ADRs](https://gemara.openssf.org/adrs/) stay as the history of past decisions.
 
-New ideas start here, not as ADRs. When a proposal reaches `implementable`, write an ADR in the
-[website repository](https://github.com/gemaraproj/website/tree/main/adrs) for each architectural
-decision it makes, with status `Accepted`. Link each ADR from the proposal's `related-adrs` field,
-and link the proposal from the ADR.
+Anyone can write a proposal. When maintainers have to choose between options, they record the
+choice in the proposal's **Decision** section: the option chosen, why, who decided, and when. If
+there is only one viable option, leave the section out. The approved proposal is the record.
 
-A design decision that doesn't meet the criteria above can go straight to an ADR, as long as it
-isn't contested. If reviewers disagree on the ADR, move the discussion to a proposal.
+To change or reverse a past ADR, write a proposal and link the ADR from its `supersedes-adrs` field.
 
 ## Process
 
@@ -43,8 +40,9 @@ isn't contested. If reviewers disagree on the ADR, move the discussion to a prop
    those sections are ready. Maintainers can then agree that the problem is worth solving before you
    write the full design.
 4. **Complete the design.** When the proposal is ready to build, set `status: implementable` and ask
-   for review. A maintainer approval on the pull request accepts it. Then record its architectural
-   decisions as ADRs (see [Proposals and ADRs](#proposals-and-adrs)).
+   for review. A maintainer approval on the pull request accepts it. If maintainers chose between
+   options, they fill in the **Decision** section before approving (see
+   [Recording decisions](#recording-decisions)).
 5. **Build it.** Link the implementation pull requests from the tracking issue. Update the proposal if
    the design changes along the way.
 6. **Close it out.** When the change ships, set `status: implemented` and close the tracking issue.
