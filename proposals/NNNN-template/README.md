@@ -11,7 +11,7 @@ affected-repositories:
   - gemaraproj/gemara
 replaces: []
 replaced-by: []
-supersedes-adrs: []
+related-adrs: []
 ---
 
 # NNNN: <Proposal title>
@@ -70,17 +70,6 @@ consumers migrate?
 ## Alternatives Considered
 
 <!-- Other approaches and why this proposal doesn't take them. -->
-
-## Decision
-
-<!--
-Maintainers fill this in only when they chose between options. Delete it otherwise.
--->
-
-- **Option chosen:**
-- **Why:**
-- **Decided by:**
-- **Date:** YYYY-MM-DD
 
 ## Drawbacks
 

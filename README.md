@@ -18,16 +18,17 @@ You don't need a proposal for bug fixes, documentation updates, new test cases, 
 backward-compatible additions. Open an issue or a pull request in the affected repository instead.
 If you aren't sure, open a tracking issue here and ask.
 
-## Recording decisions
+## Proposals and decisions
 
-Gemara no longer writes Architecture Decision Records (ADRs). The
-[existing ADRs](https://gemara.openssf.org/adrs/) stay as the history of past decisions.
+Anyone can write a proposal. A proposal argues for a change, and it can be revised until the change
+ships.
 
-Anyone can write a proposal. When maintainers have to choose between options, they record the
-choice in the proposal's **Decision** section: the option chosen, why, who decided, and when. If
-there is only one viable option, leave the section out. The approved proposal is the record.
+When maintainers choose between options, they record the choice as an Architecture Decision Record
+(ADR) in [`decisions/`](decisions/) and link it from the proposal's `related-adrs` field. If there is
+only one viable option, there is no ADR.
 
-To change or reverse a past ADR, write a proposal and link the ADR from its `supersedes-adrs` field.
+ADRs don't change once they merge. To change a decision, write a new ADR that supersedes the old one.
+See [decisions/README.md](decisions/README.md) for the rules.
 
 ## Process
 
@@ -41,8 +42,7 @@ To change or reverse a past ADR, write a proposal and link the ADR from its `sup
    write the full design.
 4. **Complete the design.** When the proposal is ready to build, set `status: implementable` and ask
    for review. A maintainer approval on the pull request accepts it. If maintainers chose between
-   options, they fill in the **Decision** section before approving (see
-   [Recording decisions](#recording-decisions)).
+   options, they add an ADR to `decisions/` (see [Proposals and decisions](#proposals-and-decisions)).
 5. **Build it.** Link the implementation pull requests from the tracking issue. Update the proposal if
    the design changes along the way.
 6. **Close it out.** When the change ships, set `status: implemented` and close the tracking issue.
