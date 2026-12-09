@@ -24,8 +24,8 @@ Status line when a later ADR replaces or changes it:
 ```
 
 To change a decision, write a new ADR and add one of these notes to the old one in the same pull
-request. A CI check rejects any other edit, deletion or rename. This README and the template are
-exempt.
+request. Maintainers review every change to this folder and turn away any other edit, deletion or
+rename. This README and the template can be updated.
 
 ## Records
 
