@@ -29,8 +29,9 @@ exempt.
 
 ## Records
 
-ADRs 0001 to 0022 were first published on the [Gemara website](https://gemara.openssf.org/adrs/) and
-moved here unchanged, apart from page headers and links.
+ADRs 0001 to 0022 were first published on the Gemara website and moved here unchanged, apart from
+page headers and links. ADR-0020 was marked Accepted when it moved; it had shipped in
+[gemaraproj/gemara#359](https://github.com/gemaraproj/gemara/pull/359).
 
 | ADR | Title | Status |
 |---|---|---|
@@ -53,6 +54,6 @@ moved here unchanged, apart from page headers and links.
 | [0017](0017-base-catalog-type.md) | Base Catalog Type | Accepted |
 | [0018](0018-promote-nested-concepts-to-catalogs.md) | Promote Nested Concepts to First-class Catalogs | Rejected |
 | [0019](0019-promote-capabilities.md) | Promote Capabilities to a First-class Catalog | Accepted |
-| 0020 | Merge Family and Category into Group | Awaiting maintainer decision; still on the [website](https://gemara.openssf.org/adrs/0020-groups) |
+| [0020](0020-groups.md) | Merge Family and Category into Group | Accepted |
 | [0021](0021-lexicon.md) | New schema for Lexicon artifacts | Accepted |
 | [0022](0022-evidence-on-assessment-log.md) | Add Evidence to AssessmentLog | Accepted |
