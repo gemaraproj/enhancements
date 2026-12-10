@@ -6,7 +6,7 @@ authors:
   - "@nameetsinha7-hue"
 status: provisional  # provisional | implementable | implemented | deferred | rejected | withdrawn | replaced
 created: 2026-12-10
-last-updated: 2026-12-10
+last-updated: 2026-12-11
 tracking-issue: https://github.com/gemaraproj/enhancements/issues/9
 affected-repositories:
   - gemaraproj/gemara
@@ -82,6 +82,13 @@ evaluations:
 The fixtures aren't the problem. They show what the schema accepts, which means a real producer can
 make the same mistakes and nothing will notice.
 
+Published logs do. On 2026-12-11, hub.grc.store listed 23 EvaluationLogs, all written by
+Privateer plugins for 15 projects. Each one cites the OSPS Baseline 106 times as
+`reference-id: osps-baseline` (or `osps-baseline-2026-08`) and declares no `mapping-references`
+at all, so nothing in the log says which catalog, or which version of it, was evaluated.
+`grcli validate` accepts every one of them. The first hop is out of scope here (see
+Non-Goals), but the rules in this proposal can't say anything about these logs until it holds.
+
 This isn't limited to evaluation logs. Across the schema, 36 fields hold a reference, typed as
 `#EntryMapping`, `#ArtifactMapping`, `#MultiEntryMapping`, `#TypedMapping`, `#EvidenceMapping`,
 `#CatalogImport` or `#GuidanceImport`. They appear in catalogs, policies, mapping documents and
@@ -149,8 +156,8 @@ The other reference fields get rows of their own in the design.
 ### Non-Goals
 
 - In-artifact checks, including the first hop. Requiring every `reference-id` to name a declared
-  mapping reference belongs to gemara#584 workstream 2. It would turn the five fixtures above from
-  passing to failing, so it needs its own sequencing.
+  mapping reference belongs to gemara#584 workstream 2. It would turn the five fixtures above, and
+  every published Privateer log, from passing to failing, so it needs its own sequencing.
 - Changing the shape of existing references, such as `AssessmentPlan.requirement-id`
   ([#5](https://github.com/gemaraproj/enhancements/issues/5)) or bare-string ids like a Policy's
   `exclusions`. Those get rows in the contract as they are.
