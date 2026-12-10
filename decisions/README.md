@@ -57,3 +57,5 @@ page headers and links. ADR-0020 was marked Accepted when it moved; it had shipp
 | [0020](0020-groups.md) | Merge Family and Category into Group | Accepted |
 | [0021](0021-lexicon.md) | New schema for Lexicon artifacts | Accepted |
 | [0022](0022-evidence-on-assessment-log.md) | Add Evidence to AssessmentLog | Accepted |
+| [0023](0023-declarative-contracts-in-spec-repo.md) | Declarative Contracts Live in the Spec Repository | Accepted |
+| [0024](0024-publishing-consumption-in-client-kit.md) | Publishing and Consumption Live in the Client Kit | Accepted |
