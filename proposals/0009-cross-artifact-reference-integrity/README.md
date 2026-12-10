@@ -25,8 +25,9 @@ requirements it evaluated, a Policy imports catalogs, and a MappingDocument maps
 two artifacts. CUE validates one artifact at a time, so it never sees the other end of these
 references. A log can cite a requirement that doesn't exist and still validate. This proposal
 defines a versioned contract in the spec for these references: which fields are references, what
-each must resolve to, and what a checker reports. grcli does the resolving and runs the checks,
-following the split in [#4](https://github.com/gemaraproj/enhancements/issues/4).
+each must resolve to, and what a checker reports. grcli resolves the artifacts and runs the
+checks, as part of an `audit` command over a resolved bundle, following the split in
+[#4](https://github.com/gemaraproj/enhancements/issues/4).
 
 ## Motivation
 
@@ -177,9 +178,11 @@ The design needs to answer:
   referenced from a 1.6 log, and what that needs from the `gemara-version` values in the fixtures
   ([gemara#698](https://github.com/gemaraproj/gemara/issues/698)).
 - **Where the contract lives,** and how it is tied to schema releases.
-- **What grcli hands the checker.** [#4](https://github.com/gemaraproj/enhancements/issues/4)
-  treats grcli's resolve format as a spec contract, so the
-  design should say whether the checker reads that format or needs one of its own.
+- **How grcli runs the checks.** They belong in a `grcli audit` command that works on a resolved
+  bundle of artifacts, not on one file at a time.
+  [#4](https://github.com/gemaraproj/enhancements/issues/4) treats grcli's resolve format as a
+  spec contract, so the design should say whether the checks read that bundle as it is or need
+  more from it, and how `audit` reports a reference it couldn't check.
 
 ## Design Details
 
