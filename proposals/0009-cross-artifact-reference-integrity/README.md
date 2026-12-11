@@ -6,7 +6,7 @@ authors:
   - "@nameetsinha7-hue"
 status: provisional  # provisional | implementable | implemented | deferred | rejected | withdrawn | replaced
 created: 2026-12-10
-last-updated: 2026-12-11
+last-updated: 2026-12-12
 tracking-issue: https://github.com/gemaraproj/enhancements/issues/9
 affected-repositories:
   - gemaraproj/gemara
@@ -126,7 +126,7 @@ The EvaluationLog to ControlCatalog references are the first case. This table is
 | Control | `evaluations[].control` | a `controls[].id` in the catalog its mapping reference names | `ref.artifact-exists`: the mapping reference resolves to no artifact<br>`ref.entry-exists`: the catalog has no entry with that id<br>`ref.entry-kind`: the entry isn't a Control |
 | Assessment requirement | `evaluations[].assessment-logs[].requirement` | an `assessment-requirements[].id` under the control the evaluation cites | `ref.entry-exists`: the catalog has no entry with that id<br>`ref.entry-kind`: the entry isn't an AssessmentRequirement<br>`ref.parent-contains`: the requirement belongs to a different control |
 
-Two refinements came out of the follow-up discussion:
+Three refinements came out of the follow-up discussion and review:
 
 - A requirement's `reference-id`, when given, must match its control's. CUE already enforces this
   (`evaluationlog.cue`, tested by `bad-evaluation-log-mismatched-reference-id.yaml`), so it isn't a
@@ -134,6 +134,9 @@ Two refinements came out of the follow-up discussion:
 - Some failures overlap, so a checker should stop at the first one for each reference: existence,
   then kind, then containment. `OSPS-AC-01.99` under `OSPS-AC-01` is reported as
   `ref.entry-exists`, and a control id cited as a requirement is reported as `ref.entry-kind`.
+- A requirement doesn't repeat `ref.artifact-exists`, because it depends on its control. When the
+  control's target artifact is missing or can't be checked, the control's requirements are
+  reported as unchecked, not as `ref.entry-exists` failures.
 
 The other reference fields get rows of their own in the design.
 
@@ -145,7 +148,8 @@ The other reference fields get rows of their own in the design.
 - Define the failures a checker reports, with stable rule ids such as `ref.entry-exists` and an
   order between rules that overlap.
 - Say what a checker reports when it can't check a reference: a missing dependency, an ambiguous
-  target, an unsupported version, or a target that isn't a Gemara artifact. These are reported as
+  target, an unsupported version, a target that isn't a Gemara artifact, or a `reference-id` that
+  names no declared mapping reference (the first hop, see Non-Goals). These are reported as
   unchecked, never as passed.
 - Say how a reference picks the version of its target (`mapping-references[].version`), and,
   separately, how a checker picks which rules apply (the citing artifact's `gemara-version`).
