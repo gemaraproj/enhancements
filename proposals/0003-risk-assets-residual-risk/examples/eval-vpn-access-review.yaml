@@ -1,0 +1,56 @@
+metadata:
+  id: eval-vpn-access-review-2026-12
+  type: EvaluationLog
+  gemara-version: "1.1.0"
+  date: "2026-12-04T15:00:00Z"
+  description: Monthly sample of VPN logins
+  author:
+    id: secops
+    name: Security Operations
+    type: Group
+  mapping-references:
+    - id: store-controls
+      title: Store Control Catalog
+      version: "1.0.0"
+    - id: store-website-policy
+      title: Customer Website Policy
+      version: "1.0.0"
+    - id: vpn-logs
+      title: VPN gateway login records
+      version: "2026-11"
+
+target:
+  id: vpn-gateway-prod
+  name: Production VPN gateway
+  type: Software
+  environment: production
+
+result: Failed
+evaluations:
+  - name: MFA on VPN access
+    result: Failed
+    message: Three of 200 sampled logins used a password only.
+    control:
+      reference-id: store-controls
+      entry-id: CTL-VPN-MFA
+    assessment-logs:
+      - requirement:
+          reference-id: store-controls
+          entry-id: CTL-VPN-MFA.01
+        plan:
+          reference-id: store-website-policy
+          entry-id: AP-VPN-MFA
+        description: Sample 200 logins from the last 30 days and check each for an MFA event.
+        result: Failed
+        message: Two legacy service accounts log in without MFA through an old gateway profile.
+        applicability: [tlp-amber, tlp-red]
+        steps: [draw-sample, match-mfa-events]
+        start: "2026-12-04T13:00:00Z"
+        confidence-level: High
+        evidence:
+          - id: login-sample
+            type: Login sample
+            collected-at: "2026-12-04T13:05:00Z"
+            source:
+              reference-id: vpn-logs
+              coordinate: sample-2026-12.csv

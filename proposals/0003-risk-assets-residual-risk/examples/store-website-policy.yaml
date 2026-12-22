@@ -1,0 +1,200 @@
+metadata:
+  id: store-website-policy
+  type: Policy
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Policy for the customer website and its storage
+  author:
+    id: web-team
+    name: Website Team
+    type: Group
+  mapping-references:
+    - id: store-risks
+      title: Online Store Risk Register
+      version: "1.0.0"
+    - id: store-controls
+      title: Store Control Catalog
+      version: "1.0.0"
+
+title: Customer Website Policy
+
+stakeholders:
+  parties:
+    - id: web-lead
+      name: Website Lead
+      type: Human
+    - id: dpo
+      name: Data Protection Officer
+      type: Human
+    - id: finance
+      name: Finance
+      type: Group
+  roles:
+    - id: system-owner
+      title: System owner
+    - id: privacy-owner
+      title: Privacy risk owner
+    - id: fraud-owner
+      title: Fraud risk owner
+  assignments:
+    - role-id: system-owner
+      party-ids: [web-lead]
+    - role-id: privacy-owner
+      party-ids: [dpo]
+    - role-id: fraud-owner
+      party-ids: [finance]
+
+contacts:
+  responsible: [system-owner]
+  accountable: [privacy-owner]
+
+scope:
+  assets:
+    - id: customer-buckets
+      asset-class:
+        reference-id: store-risks
+        entry-id: customer-records
+      resources:
+        uris: ["s3://store-prod-customers*"]
+      # customer records are classified personal, which the store handles at the red level
+      applicability: [tlp-red]
+    - id: orders-db
+      asset-class:
+        reference-id: store-risks
+        entry-id: order-records
+      resources:
+        ids: ["orders-db-*"]
+        environments: [production]
+  out:
+    - resources:
+        uris: ["s3://store-cdn-*"]
+      reason: Public files are published on purpose; this policy does not govern them.
+
+requirements:
+  controls:
+    # the level an in-scope asset carries; it needs no justification
+    - reference-id: store-controls
+      applicability: [tlp-red]
+    # the controls each mitigation relies on; one item per mitigation, because a
+    # justification names one treatment (proposal 0008, open question 10)
+    - reference-id: store-controls
+      entries:
+        - entry-id: CTL-VPN-MFA
+          justification:
+            text: MFA on every VPN login stops stolen passwords opening the network.
+            mitigates:
+              reference-id: store-risks
+              entry-id: MIT-PII-WEB
+        - entry-id: CTL-PATCH
+          justification:
+            text: Patching closes the known vulnerabilities an intruder would use.
+            mitigates:
+              reference-id: store-risks
+              entry-id: MIT-PII-WEB
+        - entry-id: CTL-BLOCK-PUBLIC-BUCKET
+          justification:
+            text: Blocking public access keeps customer buckets from being read.
+            mitigates:
+              reference-id: store-risks
+              entry-id: MIT-OBJECT-CUSTOMERS
+    - reference-id: store-controls
+      entries:
+        - entry-id: CTL-VPN-MFA
+          justification:
+            text: The fraudulent-order route depends on VPN access.
+            mitigates:
+              reference-id: store-risks
+              entry-id: MIT-FRAUD-ORDER
+
+residuals:
+  - treatment:
+      reference-id: store-risks
+      entry-id: MIT-PII-WEB
+    severity: Low
+    likelihood: Unlikely
+    rationale: >-
+      With MFA on every VPN login, stolen passwords alone no longer open the
+      network. Misdirected email has no control here; the owner judges it rare
+      enough to leave at this level.
+    accepted-by: privacy-owner
+    accepted: "2026-12-01T00:00:00Z"
+  - treatment:
+      reference-id: store-risks
+      entry-id: ACC-LOW-CVSS
+    severity: Medium
+    rationale: A month with a medium vulnerability behind MFA.
+    accepted-by: privacy-owner
+    accepted: "2026-12-01T00:00:00Z"
+  - treatment:
+      reference-id: store-risks
+      entry-id: MIT-OBJECT-CUSTOMERS
+    severity: Low
+    rationale: Public access is blocked at the account level.
+    accepted-by: privacy-owner
+    accepted: "2026-12-01T00:00:00Z"
+  - treatment:
+      reference-id: store-risks
+      entry-id: MIT-FRAUD-ORDER
+    severity: Low
+    rationale: MFA closes the route the scenario depends on.
+    accepted-by: fraud-owner
+    accepted: "2026-12-02T00:00:00Z"
+
+adherence:
+  evaluation-methods:
+    - id: config-scan
+      type: Intent
+      mode: Automated
+      description: Reads the VPN and storage configuration.
+    - id: access-review
+      type: Behavioral
+      mode: Manual
+      description: Samples real VPN logins from the last 30 days.
+    - id: dependency-scan
+      type: Behavioral
+      mode: Automated
+  assessment-plans:
+    - id: AP-VPN-MFA
+      reference-id: store-controls
+      entry-id: CTL-VPN-MFA.01
+      frequency: monthly
+      evaluation-methods:
+        - id: config-scan
+          type: Intent
+          mode: Automated
+        - id: access-review
+          type: Behavioral
+          mode: Manual
+          required: true
+    - id: AP-BLOCK-PUBLIC
+      reference-id: store-controls
+      entry-id: CTL-BLOCK-PUBLIC-BUCKET.01
+      frequency: daily
+      evaluation-methods:
+        - id: config-scan
+          type: Intent
+          mode: Automated
+    - id: AP-PATCH
+      reference-id: store-controls
+      entry-id: CTL-PATCH.01
+      frequency: every release
+      # this plan measures the register's acceptance bound below-high
+      criteria:
+        - reference-id: store-risks
+          entry-id: below-high
+      evaluation-methods:
+        - id: dependency-scan
+          type: Behavioral
+          mode: Automated
+      parameters:
+        - id: cvss-base-score
+          label: CVSS base score
+          description: Highest CVSS v3.1 base score among open vulnerabilities.
+  enforcement-methods:
+    - id: release-gate
+      type: Gate
+      mode: Automated
+    - id: vpn-login-gate
+      type: Gate
+      mode: Automated
+  non-compliance: Releases with findings outside an accepted risk are held.
