@@ -490,5 +490,5 @@ To be written before `implementable`.
 - 2026-12-21: Reframed applicability as a justified decision, and revised from a prototype built with
   enhancements#3 and enhancements#13
 - 2026-12-22: Replaced `profile` with `requirements`, and aligned with enhancements#3
-- 2026-12-22: Condensed, kept applicability groups in `metadata`, and moved requirement
-  weights to enhancements#13
+- 2026-12-22: Condensed, kept applicability groups in `metadata`, and left requirement
+  weights to a later proposal
