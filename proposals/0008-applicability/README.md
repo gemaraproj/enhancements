@@ -347,20 +347,20 @@ assurance says how hard each one is checked.
   set their relationship and strength, and on a Policy being able to name the obligations it answers
   to.
 - **Suggesting entries from labels and asset dimensions.** Matching looser facts, such as labels
-  against asset dimensions, is out of scope. Checking a scope asset's levels against its
-  classification is in scope: see [Membership](#membership). Each asset's class in the
-  register carries its dimensions (`technologies`, `geopolitical`, `sensitivity`, `users`). If label
-  keys share the dimensions' vocabulary, a tool can match them to suggest entries, flag a
-  requirement set that adopts nothing for something in scope, or weight controls. That is the tool
-  suggestions input, which never selects. The labels proposal should define the vocabulary together
-  with assets.
+  against asset dimensions, is out of scope. A reviewer checks a scope asset's levels against its
+  classification; how to link the two is
+  [enhancements#3](https://github.com/gemaraproj/enhancements/issues/3), open question 13. Each
+  asset's class in the register carries its dimensions (`technologies`, `geopolitical`,
+  `sensitivity`, `users`). If label keys share the dimensions' vocabulary, a tool can match them to
+  suggest entries, flag a requirement set that adopts nothing for something in scope, or weight
+  controls. That is the tool suggestions input, which never selects. The labels proposal should
+  define the vocabulary together with assets.
 - **The asset model.** Asset classes, their dimensions and classification, and how a scope asset's
   `resources` selector matches real resources belong with assets
   ([enhancements#3](https://github.com/gemaraproj/enhancements/issues/3)). Scope never selects
   requirements.
 - **Computing membership from the order of levels.** Applicability groups are the levels of an
-  ordered scale, but each entry still lists every level it belongs to, and the register's
-  classification mapping lists the exact levels each classification calls for. See
+  ordered scale, but each entry still lists every level it belongs to. See
   [Membership](#membership).
 
 ## Proposal
@@ -440,7 +440,7 @@ in its own place. Tools can combine inputs and suggest, but only `requirements` 
 | Input | Comes from | Produces | Recorded as |
 |:---|:---|:---|:---|
 | Obligations | Laws and regulations whose conditions are met, contracts, the organization's own mandate, frameworks adopted voluntarily, target levels | Which guidance to adopt, which obligations a harmonized set must implement, and which level to select on a target scale such as maturity | A guidance selection with its `binding`; a control justification's `implements` |
-| Classification | Facts about the governed asset: data classification, impact level, product class, project stage | Which level to select on a fact scale such as TLP or FIPS 199, or which target an obligation assigns, such as a level for each project stage | The scope asset's `applicability`; the classification is on its asset class in the register, and the register's risk criteria map it to the groups the asset must carry |
+| Classification | Facts about the governed asset: data classification, impact level, product class, project stage | Which level to select on a fact scale such as TLP or FIPS 199, or which target an obligation assigns, such as a level for each project stage | The scope asset's `applicability`, as a fact; the classification is on its asset class in the register |
 | Presence | Scope and inventory: what the governed asset has, and conditions such as large-scale processing of health data | Catalogs or entries for what is present; exclusions for what is absent | Scope assets; an exclusion (open question 24) |
 | Risk assessment | The risk register ([enhancements#3](https://github.com/gemaraproj/enhancements/issues/3)): inherent risks, rated from the threat model and the attack surface before any control, and the treatment decided for each | The controls that carry each mitigation; exclusions for planned acceptances | A control justification's `mitigates`, naming a register mitigation; an exclusion justification's `accepts`, naming a register acceptance |
 | Catalog author's reasons | A level's description, a guidance catalog's `exemptions` | Reasons a Policy can cite instead of writing its own | An exclusion's `text` (open question 24) |
@@ -454,6 +454,20 @@ is exposed to. Exposure is not a duty to mitigate. The organization decides in i
 likelihood, impact, and appetite, which risks to mitigate and which to accept, and the requirement
 set selects the controls that carry each mitigation and records the exclusions that follow. A
 control's `guidelines` and `threats` mappings reflect the two directions.
+
+Put together, applicability comes from three places, each recorded in its own field:
+
+| Source | How it applies | Justification |
+|:---|:---|:---|
+| Categorization | A level an in-scope asset carries in its `applicability`, as a fact | None |
+| Obligations | A guidance selection, and a control justification's `implements` | The `binding`; `implements` names the guideline |
+| Risk assessment | `mitigates` tailors up; `accepts` tailors down | The register's mitigation or acceptance |
+
+Using more than one is normal. NIST SP 800-53B selects a baseline from the system's categorization
+and then tailors it for risk. The register doesn't say which level a classification calls for: the
+Policy author puts the level on the scope asset, and a reviewer checks it against the class's
+classification. How to link the two is
+[enhancements#3](https://github.com/gemaraproj/enhancements/issues/3), open question 13.
 
 Capabilities feed two inputs. Those that are present are part of the risk assessment. Those that are
 absent are presence: an app with no local storage is not exposed to threats against local storage,
@@ -536,11 +550,9 @@ input in [Inputs to the decision](#inputs-to-the-decision) supplies one:
   because the system was categorized moderate, applies because an in-scope asset carries it in its
   `applicability`. It needs no justification. The classification is on the asset's class in the
   risk register, where its baseline impact is recorded. The Policy names the class and writes
-  nothing back, so the register never depends on the Policy that reads it. The register's risk
-  criteria map each classification to the exact applicability groups of a control catalog that a
-  Policy must select for it, and a tool checks the asset's `applicability` against that mapping
-  ([enhancements#3](https://github.com/gemaraproj/enhancements/issues/3); see
-  [Membership](#membership)). The rules that decide an asset's classification belong with assets
+  nothing back, so the register never depends on the Policy that reads it. A reviewer checks the
+  level against the classification (see [Membership](#membership)). The rules that decide an asset's
+  classification belong with assets
   ([gemara#636](https://github.com/gemaraproj/gemara/issues/636)). A requirement whose subject is not
   present is excluded, such as a wireless control where there are no wireless networks (open
   question 24). These are decisions about a kind of governed asset, made ahead of
@@ -715,10 +727,10 @@ Every pointer from one artifact to another's entries follows one rule:
   beside it.
 
 A `reference-id` is local to its file. When a tool joins pointers from different files, such as a
-register's classification mapping and a Policy's `requirements.controls`, it matches them by the
-referenced artifact's `metadata.id` and `version`, not by the alias string
-([proposal 0009](https://github.com/gemaraproj/enhancements/pull/10)), and reports a version mismatch
-between the register's mapping and the Policy's selection.
+Policy scope asset's `asset-class` and a resource's `asset-classes` label in an evaluation log, it
+matches them by the referenced artifact's `metadata.id` and `version`, not by the alias string
+([proposal 0009](https://github.com/gemaraproj/enhancements/pull/10)), and reports a version
+mismatch.
 
 The resources a Policy governs are found the same way, by a tool: the resources its scope selectors
 match and no `scope.out` exclusion matches, learned from an inventory or from the targets of
@@ -784,9 +796,7 @@ The fields combine as an intersection:
 
 Every level an item selects must be one an in-scope asset carries in its `applicability`. CUE checks
 this when the scope names assets. Whether a Policy with no scope assets may select a level is an
-open: [enhancements#3](https://github.com/gemaraproj/enhancements/issues/3), open question 16. A
-tool also checks each asset's `applicability` against the register's classification mapping, and
-that the requirement set selects the mapped levels (see [Membership](#membership)).
+open: [enhancements#3](https://github.com/gemaraproj/enhancements/issues/3), open question 16.
 
 A requirement set can hold more than one item for the same catalog. Within an item the fields
 intersect as above; across items the results unite; then the exclusions of every item for that
@@ -923,18 +933,13 @@ every asset the Policy governs: an asset's `applicability` says why the level is
 where it applies. A Policy that governs an asset carrying `tlp-red` and one carrying nothing holds
 both to the red requirements; to hold them to different levels, the owner writes two Policies.
 
-An asset's classification is on its asset class in the risk register. The register's risk criteria
-map each classification to the exact applicability groups of a named control catalog that a Policy
-must select for it, such as `tlp-red` for a personal-data classification
-([enhancements#3](https://github.com/gemaraproj/enhancements/issues/3), UC1). A tool checks that
-each scope asset's `applicability` includes every level the mapping gives for its class's
-classification, and that the requirement set selects them. A level listed beyond the mapping is
-allowed. If a mapped level is missing, the Policy fails the check. The mapping lists exact levels
-and the check is inclusion, so nothing is computed from the order of levels: an asset that must
-carry `tlp-amber` does not meet it by carrying `tlp-red`. The mapping checks and never selects. From
-the same register a tool also computes the scope's high-water mark, the highest criticality per
-kind of harm among its asset classes; what it is checked against is still open (enhancements#3,
-open question 25).
+An asset's classification is on its asset class in the risk register. The register doesn't say
+which level a classification calls for. The Policy author puts the level on the scope asset, and a
+reviewer checks it against the class's classification, such as `tlp-red` for personal data. How to
+link the two is open
+([enhancements#3](https://github.com/gemaraproj/enhancements/issues/3), open question 13). From the
+same register a tool computes the scope's high-water mark, the highest criticality per kind of harm
+among its asset classes; what it is checked against is still open (enhancements#3, open question 25).
 
 Higher is stricter, but not always a superset. The OSPS Baseline stacks: OSPS-AC-01.01 lists
 `maturity-1`, `maturity-2`, and `maturity-3`. CCC replaces: certificate rotation within 180 days
@@ -1072,11 +1077,7 @@ Policy:
   lists `#ScopeExclusion`. `#Dimensions` moves, as on `main`, to the asset classes of the risk
   register ([enhancements#3](https://github.com/gemaraproj/enhancements/issues/3)). Scope asset ids
   are unique, each selector sets at least one field, each asset's class names a declared mapping
-  reference, and every level a requirements item selects is one some scope asset carries. That each
-  asset carries the levels its classification maps to, and that the requirement set selects them,
-  needs the register, so it is a tool rule; the
-  mapping is in the register's risk criteria
-  ([enhancements#3](https://github.com/gemaraproj/enhancements/issues/3)).
+  reference, and every level a requirements item selects is one some scope asset carries.
 - Add `#ControlJustification`, with `implements`, `mitigates` and `accepts`.
   [gemara#641](https://github.com/gemaraproj/gemara/issues/641) covers exclusions; this proposal
   widens it to selections with `implements` and `mitigates`, which
@@ -1251,8 +1252,9 @@ it today.
    guidance selection's `binding`, whose `text` states the trigger and whose `source` may cite the
    clause that imposes it (see [Justification](#justification)).
 7. **How classification feeds the decision.** Partly settled: enhancements#3 records a
-   classification on the asset class and maps it to the applicability groups a Policy must select
-   (see [Membership](#membership)). What remains is a class that changes assurance or, through
+   classification on the asset class, and the scope asset carries the level as a fact (see
+   [Membership](#membership)). How the classification links to a catalog's levels is enhancements#3,
+   open question 13. What remains here is a class that changes assurance or, through
    harmonised standards, some of the requirements, such as a CRA product class, rather than a
    level. Until such a class is recordable
    ([gemara#636](https://github.com/gemaraproj/gemara/issues/636)), is a justification that names the
@@ -1447,3 +1449,8 @@ To be written before `implementable`. Known so far:
   open question 12, partly settled 20, and narrowed 21; the scope shapes are cited from
   enhancements#3. Addressing says how a tool matches aliases across files and finds the resources
   a Policy governs.
+- 2026-12-22: Dropped the check of a scope asset's levels against the register's classification
+  mapping, which enhancements#3 no longer has. Applicability comes from categorization, obligations
+  and risk assessment, and using more than one is normal. A reviewer checks a scope asset's level
+  against its classification; how to link the two is enhancements#3, open question 13. Narrowed
+  open question 7.
