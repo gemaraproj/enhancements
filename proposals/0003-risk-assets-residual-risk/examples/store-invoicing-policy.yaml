@@ -76,14 +76,14 @@ residuals:
   - treatment:
       reference-id: store-risks
       entry-id: MIT-FALSE-INVOICE
-    severity: Medium
+    risk-rating: Medium
     rationale: Bank detail changes need a call back to a known number.
     accepted-by: fraud-owner
     accepted: "2026-12-02T00:00:00Z"
   - treatment:
       reference-id: store-risks
       entry-id: MIT-FIN-EXTRACT
-    severity: Low
+    risk-rating: Low
     rationale: MFA closes the route.
     accepted-by: fraud-owner
     accepted: "2026-12-02T00:00:00Z"

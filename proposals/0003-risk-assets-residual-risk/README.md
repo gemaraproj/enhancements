@@ -22,7 +22,7 @@ related-adrs: []
 ## Summary
 
 Gemara can say that a risk exists and that a Policy treats it. It can't say what is at risk, how the
-severity was reached, which controls carry a treatment, who accepted what is left, or what risk remains.
+rating was reached, which controls carry a treatment, who accepted what is left, or what risk remains.
 This proposal fills those gaps in three artifacts:
 
 - The **`RiskCatalog`** becomes the risk register: the assets assessed, each risk's inherent rating, and
@@ -138,10 +138,10 @@ The register is optional. A Policy with no `RiskCatalog` still works.
 |:---|:---|
 | Impact | The consequence if the scenario happens |
 | Likelihood | The chance that it happens |
-| Severity | The level of risk: impact and likelihood combined |
+| Risk rating | The level of risk: impact and likelihood combined |
+| Severity | How bad a flaw is, on a finding. This proposal doesn't use it for risks |
 | Asset class | A kind of information or business process that many resources hold, such as customer records |
 | Criticality | How much each kind of harm to an asset class costs |
-| Tolerance | A risk category's `max-severity`, the limit a residual is checked against |
 | Weakness | A gap a threat can get through |
 
 The [Gemara model](https://gemara.openssf.org/model/) and its layers don't change. The lexicon gains
@@ -151,7 +151,8 @@ are reworded.
 ## Design Details
 
 The snippets show every type and field this proposal adds or changes. Validation code and SDK tags are in
-the [prototype](https://github.com/jpower432/sci/tree/prototype/0003-0008-0013).
+the [prototype](https://github.com/jpower432/sci/tree/prototype/0003-0008-0013), which still calls the risk rating
+`severity` and has fields this revision removes.
 
 The YAML excerpts come from one example, an online store. The full files are in [`examples/`](examples/):
 
@@ -181,25 +182,12 @@ The YAML excerpts come from one example, an online store. The full files are in 
 	// asset-classes lists classes of primary asset, not inventory items
 	"asset-classes"?: [#AssetClass, ...#AssetClass]
 
-	// risk-criteria record the scales, matrix and score mappings behind the ratings
+	// risk-criteria record how impact and likelihood combine into a rating
 	"risk-criteria"?: #RiskCriteria
 
 	// treatments records the treatment decided for each risk
 	treatments?: #Treatments
 }
-
-// RiskCategory is an entry in the register's groups.
-#RiskCategory: {
-	#Group
-
-	// appetite is the organization's attitude to risk of this category; it judges nothing
-	appetite?: #RiskAppetite
-
-	// max-severity is the tolerance: a residual is within it when its severity is at most this
-	"max-severity"?: #Severity
-}
-
-#RiskAppetite: "Minimal" | "Low" | "Moderate" | "High"
 ```
 
 - A child register inherits its parent's classifications, asset classes, risk categories and risk criteria.
@@ -230,7 +218,7 @@ raise that baseline, and lists the capabilities it relies on, which are the rout
 	availability?:    #Impact
 }
 
-// Impact is a consequence, not a level of risk: #Severity combines it with likelihood.
+// Impact is a consequence, not a level of risk: #RiskRating combines it with likelihood.
 #Impact: "Low" | "Medium" | "High" | "Critical"
 
 // AssetClass is a class of primary asset: information or a business process.
@@ -394,16 +382,11 @@ A risk is a scenario: a threat reaching an asset class and doing one kind of har
 	// threats (existing) narrows the scenario; when omitted, it covers every threat that reaches its
 	// asset classes' capabilities
 
-	// impact, likelihood and severity are the inherent rating, before any control
-	impact?:     #Impact
-	likelihood?: #Likelihood
-	severity?:   #Severity
-
-	// scale says how much is at stake, such as a record count
-	scale?: string
-
-	// reach describes who the harm reaches and whether it can be undone
-	reach?: #Reach
+	// risk-rating combines impact and likelihood: the inherent level of risk, before any control. It
+	// replaces severity
+	impact?:           #Impact
+	likelihood?:       #Likelihood
+	RR="risk-rating"?: #RiskRating
 
 	// method names how the ratings were combined
 	method?: string
@@ -411,15 +394,16 @@ A risk is a scenario: a threat reaching an asset class and doing one kind of har
 	// evidence links what the rating was made from
 	evidence?: [#ArtifactMapping, ...#ArtifactMapping]
 
-	// rationale explains the ratings, including an impact below the baseline
+	// rationale explains the ratings: how much is at stake, who the harm reaches, and why an impact is
+	// below the baseline
 	rationale?: string
 
 	// a rating is all or nothing
-	if impact != _|_ || likelihood != _|_ || severity != _|_ {
-		impact!:     #Impact
-		likelihood!: #Likelihood
-		severity!:   #Severity
-		rationale!:  string
+	if impact != _|_ || likelihood != _|_ || RR != _|_ {
+		impact!:        #Impact
+		likelihood!:    #Likelihood
+		"risk-rating"!: #RiskRating
+		rationale!:     string
 	}
 }
 
@@ -427,10 +411,7 @@ A risk is a scenario: a threat reaching an asset class and doing one kind of har
 
 #Likelihood: "Unlikely" | "Possible" | "Likely" | "Probable"
 
-#Reach: {
-	audience?:    "Internal" | "Known Recipient" | "Public"
-	containment?: "Contained" | "Recoverable" | "Uncontained"
-}
+#RiskRating: "Low" | "Medium" | "High" | "Critical"
 ```
 
 ```yaml
@@ -446,17 +427,14 @@ risks:
       - reference-id: store-risks
         entry-id: customer-records
     impact: High
-    scale: About 400,000 customer records
-    reach:
-      audience: Public
-      containment: Uncontained
     likelihood: Likely
-    severity: Critical
+    risk-rating: Critical
     rationale: >-
-      Inherent risk, before any control. Stolen VPN credentials are common, nothing
-      stops records leaving by email, and an intruder copying records would go
-      unnoticed for weeks. Once copied, the records cannot be recalled, and GDPR
-      Articles 33 and 34 would require notifying the authority and the customers.
+      Inherent risk, before any control. About 400,000 customer records. Stolen VPN
+      credentials are common, nothing stops records leaving by email, and an
+      intruder copying records would go unnoticed for weeks. Once copied, the
+      records cannot be recalled, and GDPR Articles 33 and 34 would require
+      notifying the authority and the customers.
 ```
 
 - Impact starts from the baseline and is adjusted for how much is at stake and who the harm reaches.
@@ -464,7 +442,8 @@ risks:
 - A risk not yet analysed is listed without a rating.
 - A risk that lists no threats gains one when its asset class gains a capability. A tool reports it, so the
   risk can be rated again.
-- The comments on `#Severity` are reworded as levels of risk; their consequence wording moves to `#Impact`.
+- `#Severity` is left for findings. Its comments on `main` describe consequences, and that wording moves to
+  `#Impact`.
 
 ### Risk criteria
 
@@ -474,45 +453,14 @@ The criteria make ratings comparable. Gemara records them; a method applies them
 #RiskCriteria: {
 	version: string
 
-	// scales give each shared level a numeric value
-	scales?: {
-		impact: [#ImpactValue, ...#ImpactValue]
-		likelihood: [#LikelihoodValue, ...#LikelihoodValue]
-	}
-
-	// matrix maps impact and likelihood onto #Severity
+	// matrix maps impact and likelihood onto #RiskRating
 	matrix?: [#MatrixCell, ...#MatrixCell]
-
-	// score-mappings carry an external scale, such as CVSS, onto #Severity
-	"score-mappings"?: [#ScoreMapping, ...#ScoreMapping]
-}
-
-#ImpactValue: {
-	level: #Impact
-	value: number
-}
-
-#LikelihoodValue: {
-	level: #Likelihood
-	value: number
 }
 
 #MatrixCell: {
-	impact:     #Impact
-	likelihood: #Likelihood
-	severity:   #Severity
-}
-
-#ScoreMapping: {
-	id:          string
-	description: string
-	ranges: [#ScoreRange, ...#ScoreRange]
-}
-
-#ScoreRange: {
-	min?:     number
-	max?:     number
-	severity: #Severity
+	impact:        #Impact
+	likelihood:    #Likelihood
+	"risk-rating": #RiskRating
 }
 ```
 
@@ -653,9 +601,8 @@ it; the risk owner's acceptance makes it the target.
 	// treatment names a mitigation or an acceptance in the register
 	treatment: #EntryMapping
 
-	severity:    #Severity
-	likelihood?: #Likelihood
-	rationale:   string
+	"risk-rating": #RiskRating
+	rationale:     string
 
 	// accepted-by is a role in this Policy whose holder is the risk's accountable owner
 	"accepted-by": string
@@ -696,8 +643,7 @@ residuals:
   - treatment:
       reference-id: store-risks
       entry-id: MIT-PII-WEB
-    severity: Low
-    likelihood: Unlikely
+    risk-rating: Low
     rationale: >-
       With MFA on every VPN login, stolen passwords alone no longer open the
       network. Misdirected email has no control here; the owner judges it rare
@@ -718,7 +664,7 @@ adherence:
 
 - The Policy selects every control its residuals count, including ones that were already running.
 - An inherited control counts only when the child Policy ties it to the treatment with its own `mitigates`.
-- Whether a residual is within tolerance is derived, not recorded.
+- The risk owner's acceptance is what makes a residual acceptable. No other limit judges it (open question 1).
 
 ### Actual residual
 
@@ -742,10 +688,9 @@ findings:
         entry-id: ACC-LOW-CVSS
       target-residual: Medium
       actual: High
-      likelihood: Possible
       rationale: >-
-        Possible likelihood with High impact for the period. Above the data
-        protection category's tolerance of Medium.
+        Possible likelihood with High impact for the period. Above the
+        Medium the policy targeted.
 ```
 
 An audit judges one target, so the actual residual is per target. A view across the Policy is a tool's
@@ -786,9 +731,8 @@ Candidates are a check, not a selection. A tool reports the difference from `req
 | Aliases | References in different files match on the artifact's `metadata.id` and `version`, not the alias |
 | Treatments | A residual names a mitigation or an acceptance; `mitigates` names a mitigation; `accepts` names an acceptance |
 | Avoided risks | No in-scope asset carries an asset class that an avoided risk harms |
-| Tolerance | A residual's severity is at most its category's `max-severity` |
 | Acceptance | The holder of `accepted-by` is the risk's accountable owner (open question 28) |
-| What a failed check puts at stake | The highest inherent severity among the risks that the failed control's mitigations treat on the resource's asset classes, or among all the risks they treat when the resource has none. Unrated risks are reported, and a resource out of scope has nothing at stake |
+| What a failed check puts at stake | The highest inherent risk rating among the risks that the failed control's mitigations treat on the resource's asset classes, or among all the risks they treat when the resource has none. Unrated risks are reported, and a resource out of scope has nothing at stake |
 | Audit scope | An audit's target falls within its Policy's scope |
 | Audit coverage | Each governed target has an actual residual for each target residual whose risk names one of its asset classes; otherwise the pair is reported unassessed |
 
@@ -835,7 +779,8 @@ Migrating a `RiskCatalog`:
 | Change | What a producer does |
 |:---|:---|
 | `impact` becomes a rating | Move the prose to `consequence` |
-| A rating is all or nothing, and inherent | Re-rate each risk without counting controls, or drop `severity` and list it unrated |
+| A rating is all or nothing, and inherent | Re-rate each risk without counting controls, or list it unrated |
+| `severity` becomes `risk-rating` | Rename the field; the values stay the same |
 | `group` becomes an `#EntryMapping` | Add the register's own id as `reference-id` |
 | `extends` names one parent | Keep one; the child inherits context only |
 | Treatments move in from the Policy | Move each `risks.mitigated` and `risks.accepted` entry to `treatments`, keeping its ids |
@@ -861,7 +806,7 @@ Negative fixtures, one per rule:
 - **Uniqueness:** duplicate classification, asset class, scope asset or treatment ids; two residuals for one
   treatment.
 - **Scope:** an empty selector; an exclusion with no reason; a selected level that no asset carries.
-- **Ratings:** a partial rating; a value off its scale; a baseline lower than the classification's.
+- **Ratings:** a partial rating; a value that isn't a listed level; a baseline lower than the classification's.
 - **Treatments and residuals:** an acceptance with no justification or authority; a criterion with no bound; a
   residual with no `accepted-by` or `accepted`.
 - **Extends:** a register with two parents.
@@ -875,7 +820,8 @@ Numbers are stable, because proposals 0008 and 0013 cite them.
 
 **Across the proposal**
 
-1. **A numeric tolerance.** Should a category also carry a numeric `max-score`?
+1. **`max-severity` on a category.** It caps a risk rating, so its name no longer fits, and it competes with the
+   risk owner's acceptance. This proposal leaves it as on `main` and builds no rule on it. Recommended: remove it.
 2. **A Policy pinned to an older register.** When a later version changes a treatment the Policy carries, what
    should a tool report, and does the residual still stand?
 3. **An authorization decision.** Nothing records who decided that a system may operate given its actual
@@ -920,7 +866,7 @@ Numbers are stable, because proposals 0008 and 0013 cite them.
 18. **Organization-defined scales.** Should an organization define its own impact and likelihood levels, and
     would that bring back a separate detection rating?
 19. **A mitigation no Policy carries.** Should a tool report it?
-20. **A risk in more than one category.** If allowed, which category's tolerance judges it?
+20. **A risk in more than one category.** Should a risk be able to name more than one?
 21. **A copied value.** An audit finding copies the target residual from the Policy. Recommended: keep the
     copy, with tool rules that it matches and that a target is at or below the inherent rating.
 22. **Where a measured value is recorded.** An assessment log has no field for the value a criterion is checked
@@ -930,17 +876,16 @@ Numbers are stable, because proposals 0008 and 0013 cite them.
     the highest. May one register combine treatment kinds for one risk, as the prototype allows? Is a
     residual aggregated across Policies recorded anywhere?
 24. **A rating a tool can recompute.** Recommended: `method` names an identified criteria set, `#Risk` records who
-    assessed it and when, and a tool reports a severity the matrix doesn't give.
+    assessed it and when, and a tool reports a rating the matrix doesn't give.
 25. **Provider and common controls.** How does a Policy count a control run outside its `extends` chain?
     Recommended: the Policy selects it with `mitigates`, and its plan cites the provider's log or audit.
-26. **Fields no rule reads.** `scale`, `reach` and `rank` feed nothing. Recommended: drop them and keep the facts in
-    `rationale`.
+26. **`rank` on a risk.** It is on `main` and no rule reads it. Recommended: drop it.
 27. **Implementation status.** Should a control selection say whether it is implemented or planned, or is that the
     audit's to say?
 28. **Checking who accepted.** Roles and parties are local to each file, so a tool can't reliably match
     `accepted-by` to the risk owner. In the prototype's stress test, all three Policies citing a shared
     register fail this rule. Should the two share stakeholders, or should `accepted-by` point at the
-    register's role? Should the register also say which roles may accept which severity?
+    register's role? Should the register also say which roles may accept which risk rating?
 
 **Findings**
 
@@ -961,6 +906,9 @@ Numbers are stable, because proposals 0008 and 0013 cite them.
 - **Residual in the register.** With several Policies picking different controls, one value is wrong for all but one.
 - **Controls listed on the mitigation.** Two links can disagree; one can't.
 - **Ratings that count existing controls.** The rating would depend on a Policy, and a control could count twice.
+- **Keeping the name `severity` for the level of risk.** Many readers take it to mean the consequence, which is
+  impact, and findings use it for how bad a flaw is.
+- **Structured fields for scale and reach.** No rule read them. The `rationale` holds those facts.
 - **Detectability as its own rating.** It bears on likelihood or impact (open question 18).
 - **A criterion that names its plan.** The register would then name a Policy.
 - **A `Weakness` artifact.** It would duplicate facts that follow from existing artifacts, and drift.
@@ -989,3 +937,5 @@ Numbers are stable, because proposals 0008 and 0013 cite them.
 - 2026-12-22: Condensed around the snippets, with full examples in `examples/`. Moved UC10, UC11 and UC13 to a
   later proposal
 - 2026-12-22: Added a tool rule for what a failed check puts at stake
+- 2026-12-22: Renamed a risk's `severity` to `risk-rating`, and left severity for findings. Removed `scale`,
+  `reach`, `likelihood` on residuals, the numeric scales and score mappings, and the tolerance rule

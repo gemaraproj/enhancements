@@ -138,12 +138,10 @@ groups:
     title: Data protection
     description: Disclosure of data the store holds.
     appetite: Minimal
-    max-severity: Medium
   - id: fraud
     title: Fraud
     description: Changes to records that move money or goods to the wrong place.
     appetite: Low
-    max-severity: Medium
 
 stakeholders:
   parties:
@@ -179,18 +177,15 @@ risks:
       - reference-id: store-risks
         entry-id: customer-records
     impact: High
-    scale: About 400,000 customer records
-    reach:
-      audience: Public
-      containment: Uncontained
     likelihood: Likely
-    severity: Critical
+    risk-rating: Critical
     method: Store 4x4 risk matrix
     rationale: >-
-      Inherent risk, before any control. Stolen VPN credentials are common, nothing
-      stops records leaving by email, and an intruder copying records would go
-      unnoticed for weeks. Once copied, the records cannot be recalled, and GDPR
-      Articles 33 and 34 would require notifying the authority and the customers.
+      Inherent risk, before any control. About 400,000 customer records. Stolen VPN
+      credentials are common, nothing stops records leaving by email, and an
+      intruder copying records would go unnoticed for weeks. Once copied, the
+      records cannot be recalled, and GDPR Articles 33 and 34 would require
+      notifying the authority and the customers.
     owner:
       responsible: [privacy-owner]
       accountable: [privacy-owner]
@@ -212,11 +207,8 @@ risks:
       - reference-id: store-risks
         entry-id: public-files
     impact: High
-    reach:
-      audience: Public
-      containment: Uncontained
     likelihood: Possible
-    severity: High
+    risk-rating: High
     rationale: >-
       Rated for customer records, the worse of the two classes. A public customer
       bucket is found by scanners within hours.
@@ -238,11 +230,8 @@ risks:
       - reference-id: store-risks
         entry-id: invoice-records
     impact: Critical
-    reach:
-      audience: Public
-      containment: Recoverable
     likelihood: Possible
-    severity: Critical
+    risk-rating: Critical
     rationale: >-
       Customers pay a false invoice before anyone notices. Some money can be
       recovered through the bank, most cannot.
@@ -265,7 +254,7 @@ risks:
         entry-id: invoice-records
     impact: High
     likelihood: Possible
-    severity: High
+    risk-rating: High
     rationale: The same VPN route reaches the invoicing file share.
     owner:
       responsible: [fraud-owner]
@@ -286,7 +275,7 @@ risks:
         entry-id: order-records
     impact: High
     likelihood: Possible
-    severity: High
+    risk-rating: High
     rationale: >-
       Inherent risk: with no check, a changed order ships before anyone looks at
       it. The warehouse staff's check of unusual orders is a control, so it counts

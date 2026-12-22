@@ -110,8 +110,7 @@ residuals:
   - treatment:
       reference-id: store-risks
       entry-id: MIT-PII-WEB
-    severity: Low
-    likelihood: Unlikely
+    risk-rating: Low
     rationale: >-
       With MFA on every VPN login, stolen passwords alone no longer open the
       network. Misdirected email has no control here; the owner judges it rare
@@ -121,21 +120,21 @@ residuals:
   - treatment:
       reference-id: store-risks
       entry-id: ACC-LOW-CVSS
-    severity: Medium
+    risk-rating: Medium
     rationale: A month with a medium vulnerability behind MFA.
     accepted-by: privacy-owner
     accepted: "2026-12-01T00:00:00Z"
   - treatment:
       reference-id: store-risks
       entry-id: MIT-OBJECT-CUSTOMERS
-    severity: Low
+    risk-rating: Low
     rationale: Public access is blocked at the account level.
     accepted-by: privacy-owner
     accepted: "2026-12-01T00:00:00Z"
   - treatment:
       reference-id: store-risks
       entry-id: MIT-FRAUD-ORDER
-    severity: Low
+    risk-rating: Low
     rationale: MFA closes the route the scenario depends on.
     accepted-by: fraud-owner
     accepted: "2026-12-02T00:00:00Z"

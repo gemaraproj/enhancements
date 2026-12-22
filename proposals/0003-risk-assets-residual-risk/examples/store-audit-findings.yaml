@@ -35,10 +35,9 @@ findings:
         entry-id: ACC-LOW-CVSS
       target-residual: Medium
       actual: High
-      likelihood: Possible
       rationale: >-
-        Possible likelihood with High impact for the period. Above the data
-        protection category's tolerance of Medium.
+        Possible likelihood with High impact for the period. Above the
+        Medium the policy targeted.
 ---
 # the audit of the orders database, which the orders-db scope asset selects; its own
 # finding on CTL-VPN-MFA matches the one above and is left out
