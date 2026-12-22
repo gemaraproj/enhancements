@@ -807,7 +807,7 @@ The three proposals land as two schema releases, each with its own migration not
 | | Phase 1: register and Policy | Phase 2: audit |
 |:---|:---|:---|
 | Proposals | 0003 and 0008 | 0013, with this proposal's actual residual (UC14) |
-| Adds | The register, scope assets, `requirements`, `extends`, `residuals` | `policy`, verifications, findings, the opinion, the actual residual, and an optional `weight` on control selections |
+| Adds | The register, scope assets, `requirements`, `extends`, `residuals` | `policy`, verifications, findings, the opinion and the actual residual |
 | Removes | The Policy's `risks`, `imports` and scope dimensions | The `AuditLog`'s `criteria` and `results` |
 | Changes elsewhere | `applicability` leaves `#Vector` and `#MappingTarget`; pointers use `entry-id`; the `EvaluationLog` records its selection; `#Resource` gains `asset-classes` | The shared finding core carries `degree` instead of `severity` |
 | Waits on | Both proposals `implementable` | Phase 1, 0013 `implementable`, gemara#626 and [gemara#506](https://github.com/gemaraproj/gemara/pull/506) |
@@ -914,8 +914,8 @@ Numbers are stable, because proposals 0008 and 0013 cite them.
     would that bring back a separate detection rating?
 19. **A mitigation no Policy carries.** Should a tool report it?
 20. **A risk in more than one category.** If allowed, which category's tolerance judges it?
-21. **Copied values.** An audit finding copies the target residual and weight from the Policy. Recommended: keep the
-    copies, with tool rules that they match and that a target is at or below the inherent rating.
+21. **A copied value.** An audit finding copies the target residual from the Policy. Recommended: keep the
+    copy, with tool rules that it matches and that a target is at or below the inherent rating.
 22. **Where a measured value is recorded.** An assessment log has no field for the value a criterion is checked
     against, and `#Parameter.value` means two things. Recommended: drop `value`. Should criterion ids be unique
     across the register, as in the prototype?
@@ -977,6 +977,7 @@ Numbers are stable, because proposals 0008 and 0013 cite them.
 - 2026-12-21: Revised from a prototype built with 0008 and 0013. The `RiskCatalog` became the risk register
 - 2026-12-22: Treatments moved to the register, ratings became inherent, and Policies state accepted
   residuals. Added the two-phase landing plan
-- 2026-12-22: Followed 0008: applicability groups stay in `metadata`, and weights are defined in 0013
+- 2026-12-22: Followed 0008: applicability groups stay in `metadata`, and requirement weights are left to
+  a later proposal
 - 2026-12-22: Condensed around the snippets, with full examples in `examples/`. Moved UC10, UC11 and UC13 to a
   later proposal
