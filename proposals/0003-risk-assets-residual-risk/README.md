@@ -82,8 +82,8 @@ justifications, applicability and `extends`.
 - **Computing risk.** Gemara records ratings and results; a method does the math.
 - **Treatment plans** with actions, owners and dates.
 - **Exceptions (`Waived`).** A planned acceptance is not an exception.
-- **Settling disagreeing logs, risk-adjusted severity on findings, and grouping evidence gaps.** These
-  were UC10, UC11 and UC13 here. They wait on
+- **Settling disagreeing logs, adjusting a finding's own severity for risk, and grouping evidence gaps.**
+  These were UC10, UC11 and UC13 here. They wait on
   [gemara#626](https://github.com/gemaraproj/gemara/pull/626) and
   [gemara#485](https://github.com/gemaraproj/gemara/issues/485), and move to a later proposal.
 
@@ -788,6 +788,7 @@ Candidates are a check, not a selection. A tool reports the difference from `req
 | Avoided risks | No in-scope asset carries an asset class that an avoided risk harms |
 | Tolerance | A residual's severity is at most its category's `max-severity` |
 | Acceptance | The holder of `accepted-by` is the risk's accountable owner (open question 28) |
+| What a failed check puts at stake | The highest inherent severity among the risks that the failed control's mitigations treat on the resource's asset classes, or among all the risks they treat when the resource has none. Unrated risks are reported, and a resource out of scope has nothing at stake |
 | Audit scope | An audit's target falls within its Policy's scope |
 | Audit coverage | Each governed target has an actual residual for each target residual whose risk names one of its asset classes; otherwise the pair is reported unassessed |
 
@@ -799,6 +800,12 @@ A tool should also warn about:
 - a narrowed threat that reaches none of the risk's asset classes;
 - threats a risk gained since the register version a Policy cites;
 - an acceptance whose residual is lower than that of the mitigation it refines.
+
+The at-stake rule sorts failures without a new field. In the store example, a failed public-access check on a
+customer bucket puts `RSK-OBJECT-READ` at stake, which is High. The same failure on a product image bucket has
+nothing at stake, because the website Policy scopes it out. When a Policy governs both, they sort apart only if
+the two classes have separate risks (open question 8). The rule doesn't weigh how bad the flaw itself is; that
+waits for the later proposal on findings.
 
 ### Landing in phases
 
@@ -981,3 +988,4 @@ Numbers are stable, because proposals 0008 and 0013 cite them.
   a later proposal
 - 2026-12-22: Condensed around the snippets, with full examples in `examples/`. Moved UC10, UC11 and UC13 to a
   later proposal
+- 2026-12-22: Added a tool rule for what a failed check puts at stake
