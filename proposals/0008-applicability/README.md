@@ -334,14 +334,14 @@ assurance says how hard each one is checked.
   one other Policy (see [Extending a Policy](#extending-a-policy)), but it cannot tailor down what it
   inherits. That suits a "GDPR controller" Policy every product must follow as written. A product
   that needs to remove something a role requires adopts the catalogs itself instead of extending the
-  role Policy. An exception (`Waived`) is out of scope (open question 20). With one parent, a
-  product that must also follow its business unit's Policy can't extend both (open question 22).
+  role Policy. An exception (`Waived`) is out of scope (open question 16). With one parent, a
+  product that must also follow its business unit's Policy can't extend both (open question 17).
   Selections that can be shared and then tailored down are a
   follow-up.
 - **Decisions not yet made.** A framework or entry the organization has not evaluated looks the same
   as one it decided does not apply: both are absent from the requirement set. Tracking which
   decisions are pending is workflow, kept in the tools that produce the Policy, not in the published
-  Policy. Open question 17 asks whether to reopen this for a Policy read as an SoA.
+  Policy. Open question 13 asks whether to reopen this for a Policy read as an SoA.
 - **Coverage of obligations.** Computing which obligations a harmonized set covers by following its
   mappings, and reporting the gaps, belongs to a follow-up proposal. It depends on mappings that
   set their relationship and strength, and on a Policy being able to name the obligations it answers
@@ -349,7 +349,7 @@ assurance says how hard each one is checked.
 - **Suggesting entries from labels and asset dimensions.** Matching looser facts, such as labels
   against asset dimensions, is out of scope. A reviewer checks a scope asset's levels against its
   classification; how to link the two is
-  [enhancements#3](https://github.com/gemaraproj/enhancements/issues/3), open question 13. Each
+  [enhancements#3](https://github.com/gemaraproj/enhancements/issues/3), open question 9. Each
   asset's class in the register carries its dimensions (`technologies`, `geopolitical`,
   `sensitivity`, `users`). If label keys share the dimensions' vocabulary, a tool can match them to
   suggest entries, flag a requirement set that adopts nothing for something in scope, or weight
@@ -441,9 +441,9 @@ in its own place. Tools can combine inputs and suggest, but only `requirements` 
 |:---|:---|:---|:---|
 | Obligations | Laws and regulations whose conditions are met, contracts, the organization's own mandate, frameworks adopted voluntarily, target levels | Which guidance to adopt, which obligations a harmonized set must implement, and which level to select on a target scale such as maturity | A guidance selection with its `binding`; a control justification's `implements` |
 | Classification | Facts about the governed asset: data classification, impact level, product class, project stage | Which level to select on a fact scale such as TLP or FIPS 199, or which target an obligation assigns, such as a level for each project stage | The scope asset's `applicability`, as a fact; the classification is on its asset class in the register |
-| Presence | Scope and inventory: what the governed asset has, and conditions such as large-scale processing of health data | Catalogs or entries for what is present; exclusions for what is absent | Scope assets; an exclusion (open question 24) |
+| Presence | Scope and inventory: what the governed asset has, and conditions such as large-scale processing of health data | Catalogs or entries for what is present; exclusions for what is absent | Scope assets; an exclusion (open question 18) |
 | Risk assessment | The risk register ([enhancements#3](https://github.com/gemaraproj/enhancements/issues/3)): inherent risks, rated from the threat model and the attack surface before any control, and the treatment decided for each | The controls that carry each mitigation; exclusions for planned acceptances | A control justification's `mitigates`, naming a register mitigation; an exclusion justification's `accepts`, naming a register acceptance |
-| Catalog author's reasons | A level's description, a guidance catalog's `exemptions` | Reasons a Policy can cite instead of writing its own | An exclusion's `text` (open question 24) |
+| Catalog author's reasons | A level's description, a guidance catalog's `exemptions` | Reasons a Policy can cite instead of writing its own | An exclusion's `text` (open question 18) |
 | Tool suggestions | Labels, mappings, and matching labels against scope | Candidates only | Nothing: a suggestion is not a decision |
 
 Controls are selected from two directions, and the table holds both. Obligation-driven selection
@@ -467,11 +467,11 @@ Using more than one is normal. NIST SP 800-53B selects a baseline from the syste
 and then tailors it for risk. The register doesn't say which level a classification calls for: the
 Policy author puts the level on the scope asset, and a reviewer checks it against the class's
 classification. How to link the two is
-[enhancements#3](https://github.com/gemaraproj/enhancements/issues/3), open question 13.
+[enhancements#3](https://github.com/gemaraproj/enhancements/issues/3), open question 9.
 
 Capabilities feed two inputs. Those that are present are part of the risk assessment. Those that are
 absent are presence: an app with no local storage is not exposed to threats against local storage,
-so controls for them can be excluded; how such an exclusion is justified is open question 24.
+so controls for them can be excluded; how such an exclusion is justified is open question 18.
 Whether a threat is relevant to a kind of asset is part of the risk assessment, never an
 applicability group.
 
@@ -536,7 +536,7 @@ input in [Inputs to the decision](#inputs-to-the-decision) supplies one:
   register's mitigation. A mitigation lists no controls: the control selections whose justification
   names it are its controls, so they are read from the requirement set. Because the rating counts no
   control, the Policy names every control that carries a mitigation this way, including one a level
-  already selects (open question 13). Tailoring down excludes an entry the level includes; the
+  already selects (open question 10). Tailoring down excludes an entry the level includes; the
   exclusion's `accepts` names the register acceptance it relies on, which carries its own required
   `justification`. That is a planned acceptance, not an exception (`Waived`); exceptions are out of
   scope. `mitigates` names mitigations only. A risk does not put controls in play by itself: the
@@ -555,7 +555,7 @@ input in [Inputs to the decision](#inputs-to-the-decision) supplies one:
   classification belong with assets
   ([gemara#636](https://github.com/gemaraproj/gemara/issues/636)). A requirement whose subject is not
   present is excluded, such as a wireless control where there are no wireless networks (open
-  question 24). These are decisions about a kind of governed asset, made ahead of
+  question 18). These are decisions about a kind of governed asset, made ahead of
   time; finding that something is missing on one target during a run is a `Not Applicable` result.
 
 A control justification names what the selection implements or mitigates:
@@ -586,7 +586,7 @@ guideline is in that catalog's resolved selection is a tool rule. An exclusion's
 may name the register acceptance it relies on in `accepts`, and never sets `mitigates`; a selection
 never sets `accepts`. Whether `mitigates` names a mitigation and `accepts` an acceptance needs the
 register, so it is a tool rule. Each `reference-id` names a declared mapping reference. The
-prototype leaves a control selection's justification optional (open question 25). A guidance
+prototype leaves a control selection's justification optional (open question 19). A guidance
 selection always states its `binding`, and an exclusion always states why.
 
 A justification can link to the evaluation behind it as evidence. How the organization reached the
@@ -595,9 +595,9 @@ conclusion is up to it. The Policy records the conclusion and the reason.
 [gemara#641](https://github.com/gemaraproj/gemara/issues/641) asks for a rationale on exclusions;
 `#ControlJustification` widens it to selections with `implements` and `mitigates`, which
 enhancements#3 depends on. Whether an exclusion may give `text` alone, for a reason the catalog
-already states in a group's description or a guidance catalog's `exemptions`, is open question 24. A
+already states in a group's description or a guidance catalog's `exemptions`, is open question 18. A
 selection whose only reason is the catalog's own, and the rationale for a weight, have no field
-(open question 25).
+(open question 19).
 
 ### Meeting obligations through a harmonized set
 
@@ -768,7 +768,7 @@ requirements:
       applicability: [maturity-2]
       exclusions:
         - entry-id: OSPS-AC-04.01
-          justification: # text alone: open question 24
+          justification: # text alone: open question 18
             text: The project publishes no releases, so release signing has no subject.
 ```
 
@@ -796,14 +796,14 @@ The fields combine as an intersection:
 
 Every level an item selects must be one an in-scope asset carries in its `applicability`. CUE checks
 this when the scope names assets. Whether a Policy with no scope assets may select a level is an
-open: [enhancements#3](https://github.com/gemaraproj/enhancements/issues/3), open question 16.
+open: [enhancements#3](https://github.com/gemaraproj/enhancements/issues/3), open question 11.
 
 A requirement set can hold more than one item for the same catalog. Within an item the fields
 intersect as above; across items the results unite; then the exclusions of every item for that
 catalog are removed. This is how a Policy tailors up: one item selects the level, and another names
 entries outside it, or names entries again to tie them to a mitigation. One item can't, because
 its entries and its level intersect. Whether "one level per scale" holds across all items for a
-catalog, and not only within one, is open question 21.
+catalog, and not only within one, is open question 8.
 
 A guideline that lists no applicability groups can be selected only by id.
 
@@ -866,7 +866,7 @@ requirement planned states the plan itself; a tool may copy the parent's.
 
 A child that cannot keep an inherited requirement stops extending and adopts the catalogs itself
 (see [Non-Goals](#non-goals)). It cannot exclude the requirement against a register acceptance,
-because extension is add-only, and an exception (`Waived`) is out of scope (open question 20).
+because extension is add-only, and an exception (`Waived`) is out of scope (open question 16).
 
 This changes what [website#16](https://github.com/gemaraproj/website/issues/16) decided for policy
 inheritance. website#16 said inherited rules come in whole and cannot be altered. Here they still
@@ -886,7 +886,7 @@ risks or treatments, and a reference into the parent is an `#EntryMapping`
 Catalogs come into a Policy only through its requirement set. That the parent is a Policy, and that
 the child excludes nothing it inherits, lowers no inherited weight, and has an acyclic chain, needs
 the parent, so tools check it. Whether the inherited requirement set includes the parent's guidance
-selections, so that a child's control may implement an inherited guideline, is open question 28.
+selections, so that a child's control may implement an inherited guideline, is open question 21.
 
 ### Weights and scoring
 
@@ -908,7 +908,7 @@ requirements:
 A requirement's weight is its entry's weight, else its item's. Here the red requirements of
 `CCC.Core.CN01` are High and `CCC.Core.CN13.AR03` is Critical. Because entries and the level
 intersect, the item selects only these. A requirement reached by two items with different weights is
-open question 14. The values are `Low`, `Medium`, `High`, and `Critical`. Only control items and
+open question 11. The values are `Low`, `Medium`, `High`, and `Critical`. Only control items and
 entries carry a weight; a guidance selection has none.
 
 There is no scoring matrix, no degree definitions, and no band. An audit finding states its degree
@@ -937,9 +937,9 @@ An asset's classification is on its asset class in the risk register. The regist
 which level a classification calls for. The Policy author puts the level on the scope asset, and a
 reviewer checks it against the class's classification, such as `tlp-red` for personal data. How to
 link the two is open
-([enhancements#3](https://github.com/gemaraproj/enhancements/issues/3), open question 13). From the
+([enhancements#3](https://github.com/gemaraproj/enhancements/issues/3), open question 9). From the
 same register a tool computes the scope's high-water mark, the highest criticality per kind of harm
-among its asset classes; what it is checked against is still open (enhancements#3, open question 25).
+among its asset classes; what it is checked against is still open (enhancements#3, open question 9).
 
 Higher is stricter, but not always a superset. The OSPS Baseline stacks: OSPS-AC-01.01 lists
 `maturity-1`, `maturity-2`, and `maturity-3`. CCC replaces: certificate rotation within 180 days
@@ -1034,7 +1034,7 @@ not disappear because a consumer filtered the results.
 
 A deliberate skip that outlasts one run is not a result. When the risk owner planned for it, the
 risk register records an acceptance and the Policy an exclusion whose `accepts` names it: a planned
-acceptance. An exception (`Waived`) is out of scope (open question 20).
+acceptance. An exception (`Waived`) is out of scope (open question 16).
 
 ### Adding applicability groups elsewhere later
 
@@ -1103,7 +1103,7 @@ Policy:
 
 #GuidanceEntry: {"entry-id": string}
 
-// open question 26
+// open question 18
 #GuidanceExclusion: {
 	"entry-id": string
 	text:       string
@@ -1111,7 +1111,7 @@ Policy:
 
 #Binding: {
 	mode:    #BindingMode
-	source?: #EntryMapping // open question 27
+	source?: #EntryMapping // open question 20
 	text:    string
 }
 
@@ -1189,7 +1189,7 @@ promoted to stable ([gemara#529](https://github.com/gemaraproj/gemara/issues/529
 `requirements.guidance`, where each selection states its `binding`; constraints on either carry
 over unchanged apart from the `entry-id` rename. Scope dimensions move to the
 risk register's asset classes, and scope lists assets. A Policy that imports one Policy moves it to
-`extends`. A Policy that imports several has to chain them or pick one (open question 22), and a
+`extends`. A Policy that imports several has to chain them or pick one (open question 17), and a
 Policy that imported a catalog with no applicability has to name what it selects (see Open
 Questions).
 
@@ -1197,6 +1197,15 @@ Questions).
 new EvaluationLog field is optional, so adding it is a minor change. The result definitions
 document `Not Applicable` without changing its shape, and they match how go-gemara and Privateer use
 it today.
+
+This proposal is the Policy part of the correction that
+[enhancements#3](https://github.com/gemaraproj/enhancements/issues/3) plans for the `RiskCatalog`,
+the `Policy` and the `AuditLog`. It lands in phase 1 of that plan (enhancements#3, Landing in
+phases), in one release with the risk register and enhancements#3's Policy parts, so that each
+treatment has one home; the audit follows. The pointer shapes, the catalogs' applicability groups
+location and the EvaluationLog's selection field land with it, as consequences of how a Policy
+selects. The parts that name nothing in the register can be built and reviewed alongside the
+register work.
 
 ### Tooling
 
@@ -1220,14 +1229,17 @@ it today.
 
 ### Open Questions
 
+Questions that depend on another are listed under it. Decided points are collected under Settled at
+the end.
+
 1. **Assessment plans.** Proposal 0005 defines a plan selector (`requirement-ids`, `control-ids`,
    `applicability`, `exclusions`). Its main example, `applicability: [behavioural]`, is assurance,
    not applicability, and a plan never needs to narrow by group, because a requirement set already
    covers one kind of item. This proposal expects plans to address requirements with the shape
    above, without `applicability`. Does 0005 agree?
 2. **Guidelines with no groups.** This proposal makes them selectable only by id. #644's doc comment
-   says they "remain in play". Change the comment before #644 merges, or keep them in play once their
-   catalog is adopted?
+   says they "remain in play". Change the comment before #644 merges, or keep them in play once
+   their catalog is adopted?
 3. **Who ran a derived log.** A consumer who applies its Policy to a supplier's results is the
    author of the derived log, but did not run anything. Under
    [gemara#506](https://github.com/gemaraproj/gemara/pull/506), an assessment without an `executor`
@@ -1235,70 +1247,57 @@ it today.
    `executor`, or point back to the log it came from? Recording that link needs a field the schema
    does not have, so it may belong to a provenance proposal instead.
 4. **Who states a requirement's precondition.** Whether a condition is a precondition or what the
-   requirement asks for decides between `Not Applicable` and `Passed` or `Failed`. Should the catalog
-   author state it in the requirement text, or in a field of its own? If only the evaluator decides,
-   a tool can turn a failure into `Not Applicable` and nothing in the log shows it.
-
+   requirement asks for decides between `Not Applicable` and `Passed` or `Failed`. Should the
+   catalog author state it in the requirement text, or in a field of its own? If only the evaluator
+   decides, a tool can turn a failure into `Not Applicable` and nothing in the log shows it.
 5. **The level applicability works at on guidelines.** On a control, `applicability` sits on
    assessment requirements and picks how the objective is met. On a guideline it sits on the whole
    entry, so selecting a group includes or leaves out the guideline, the level of a Statement of
    Applicability. The NIST SP 800-53 export uses it that way: a low, moderate, or high baseline is a
    ready-made control-level selection. A guideline's objective "may encompass multiple situationally
    applicable statements", but statements cannot carry `applicability`. Should they, so the field
-   works at the same level on both catalogs? Or should the documentation say it works one level up on
-   guidelines?
-6. **Settled: where the adoption trigger lives.** Whether the trigger for adopting a catalog, such
-   as the CRA for products on the EU market, is stated as text or cited from scope. Replaced by a
-   guidance selection's `binding`, whose `text` states the trigger and whose `source` may cite the
-   clause that imposes it (see [Justification](#justification)).
-7. **How classification feeds the decision.** Partly settled: enhancements#3 records a
+   works at the same level on both catalogs? Or should the documentation say it works one level up
+   on guidelines?
+6. **How classification feeds the decision.** Partly settled: enhancements#3 records a
    classification on the asset class, and the scope asset carries the level as a fact (see
    [Membership](#membership)). How the classification links to a catalog's levels is enhancements#3,
-   open question 13. What remains here is a class that changes assurance or, through
-   harmonised standards, some of the requirements, such as a CRA product class, rather than a
-   level. Until such a class is recordable
-   ([gemara#636](https://github.com/gemaraproj/gemara/issues/636)), is a justification that names the
-   class enough?
-8. **What logs record of the decision.** Logs record the Policy and the groups it selected, not the
+   open question 9. What remains here is a class that changes assurance or, through harmonised
+   standards, some of the requirements, such as a CRA product class, rather than a level. Until such
+   a class is recordable ([gemara#636](https://github.com/gemaraproj/gemara/issues/636)), is a
+   justification that names the class enough?
+7. **What logs record of the decision.** Logs record the Policy and the groups it selected, not the
    entries it included or excluded. Absence from a log means "filtered" only against the full
-   selection, so a reader has to resolve the Policy, at a known version, and the chain of Policies it
-   extends.
-   Is that enough, or should the log carry the resolved selection? An audit needs the resolved set:
-   [enhancements#13](https://github.com/gemaraproj/enhancements/issues/13) verifies every requirement
-   the Policy governs, and checks that each run used the Policy's selection rather than one from its
-   configuration.
-9. **More than one scale in a catalog.** Membership is any-match, which is right for levels of one
-    scale. A catalog with two scales, such as impact and maturity, would need a Policy to pick one
-    level from each and keep entries that match both. Should a catalog declare its scales and the
-    order of their levels, so the schema can check that a Policy selects one level per scale?
-10. **Settled: naming the obligations a Policy answers to.** Whether a harmonized set names its
-    obligations in a justification or in a field of their own. Replaced by guidance selections: the
-    Policy selects the obligations in `requirements.guidance`, and each control selection's
-    `implements` names the guideline it meets (see
-    [Meeting obligations through a harmonized set](#meeting-obligations-through-a-harmonized-set)).
-11. **Migrating a whole-catalog import.** A v1 Policy that imported a catalog with no applicability
-    selected all of it. There is no default that takes the whole catalog, and a tool can't choose the
-    entries for the author, so migration can't be mechanical. Should the proposal say so, or allow an
-    explicit whole-catalog form?
-12. **Settled: which treatment a justification names.** `mitigates` names a mitigation, on an item
-    or an entry, and never appears on an exclusion. On an item it covers every entry the item
-    selects; on an entry it adds to the item's, so that control counts toward both treatments.
-    An exclusion names the register acceptance it
-    relies on in `accepts`, which a selection never sets. CUE checks where each field appears;
-    which kind of treatment each names needs the register, so it is a tool rule. Enhancements#3,
-    open question 41, records the same.
-13. **One requirement, two reasons.** A requirements element has one justification, which can name
+   selection, so a reader has to resolve the Policy, at a known version, and the chain of Policies
+   it extends. Is that enough, or should the log carry the resolved selection? An audit needs the
+   resolved set: [enhancements#13](https://github.com/gemaraproj/enhancements/issues/13) verifies
+   every requirement the Policy governs, and checks that each run used the Policy's selection rather
+   than one from its configuration.
+8. **More than one scale in a catalog.** Membership is any-match, which is right for levels of one
+   scale. A catalog with two scales, such as impact and maturity, would need a Policy to pick one
+   level from each and keep entries that match both. Should a catalog declare its scales and the
+   order of their levels, so the schema can check that a Policy selects one level per scale?
+   - **One level per scale across items.** Selection unites items for one catalog. Two items could
+     select `tlp-amber` and `tlp-red`, and the union would bind both halves of CCC's replacing
+     pairs, the same failure as open question 12 with no tailoring up. Should one level per scale
+     hold across every item for a catalog, not only within one? Because a level binds every asset
+     the Policy governs, assets that map to `tlp-amber` and `tlp-red` go in different Policies (see
+     [Membership](#membership)); what remains is whether a schema or tool rule enforces that.
+9. **Migrating a whole-catalog import.** A v1 Policy that imported a catalog with no applicability
+   selected all of it. There is no default that takes the whole catalog, and a tool can't choose the
+   entries for the author, so migration can't be mechanical. Should the proposal say so, or allow an
+   explicit whole-catalog form?
+10. **One requirement, two reasons.** A requirements element has one justification, which can name
     one guideline it implements and one treatment it mitigates. A requirement that a level selects
     and that also carries a mitigation has to be selected again in a second item to name it. The
     same happens when a child ties an inherited requirement to its own register treatment, and when
     one control serves two mitigations (an entry's `mitigates` adding to its item's covers the case
-    where both fit one item). Because the register rates inherent risk, a Policy names
-    every control that carries a mitigation, so this is the common case, not a rare one
-    (enhancements#3). Should an element carry a list of justifications, or should
-    a requirement set be able to annotate requirements it has already selected? An ISO 27001
-    Statement of Applicability often gives several reasons for one inclusion: legal, contractual, a
-    risk assessment result, a business need.
-14. **Which weight wins.** A requirement reached by two items with different weights needs one
+    where both fit one item). Because the register rates inherent risk, a Policy names every control
+    that carries a mitigation, so this is the common case, not a rare one (enhancements#3). Should
+    an element carry a list of justifications, or should a requirement set be able to annotate
+    requirements it has already selected? An ISO 27001 Statement of Applicability often gives
+    several reasons for one inclusion: legal, contractual, a risk assessment result, a business
+    need.
+11. **Which weight wins.** A requirement reached by two items with different weights needs one
     weight. Taking the highest is the obvious rule, but then weights only go up: an entry override
     can lower a weight only inside its own item, and adding entries to an item narrows it, so
     lowering one requirement under a level means listing every requirement at that level. The root
@@ -1306,66 +1305,76 @@ it today.
     one requirement's weight shrinks the item to the listed entries. Should the highest win, and
     should there be a per-requirement override that can lower a weight, perhaps in a place of its
     own apart from selection? The prototype takes the highest.
-15. **Settled: the shape of a scoring matrix.** There is no matrix: a Policy sets weights, a finding
-    states a degree, and ranking is a tool view.
-16. **Tailoring up across a replacing pair.** Under CCC's replacing levels, an amber Policy that adds
-    a red-only requirement by id still keeps the amber-only half of the pair, and binds both. Should
-    adding one half of a replacing pair drop the other, or should a tool report it?
-17. **Decisions not yet made, in a Policy read as an SoA.** An ISO 27001 Statement of Applicability
+12. **Tailoring up across a replacing pair.** Under CCC's replacing levels, an amber Policy that
+    adds a red-only requirement by id still keeps the amber-only half of the pair, and binds both.
+    Should adding one half of a replacing pair drop the other, or should a tool report it?
+13. **Decisions not yet made, in a Policy read as an SoA.** An ISO 27001 Statement of Applicability
     records a decision for every control. Under Non-Goals, a requirement not yet decided is absent
-    from the requirement set, the same as one decided not to apply. Should a Policy be able to record
-    pending decisions, or should the proposal say that a published Policy holds only decisions made?
-    Recording them would reopen the Non-Goal "Decisions not yet made".
-18. **Supporting another party's obligation.** A supplier that is not a GDPR controller selects
+    from the requirement set, the same as one decided not to apply. Should a Policy be able to
+    record pending decisions, or should the proposal say that a published Policy holds only
+    decisions made? Recording them would reopen the Non-Goal "Decisions not yet made".
+14. **Supporting another party's obligation.** A supplier that is not a GDPR controller selects
     controls because its users are. A binding mode reads as the owner's own duty. Does a
     `Contractual` binding cover it, or does it need a mode of its own? The flow-down paragraph under
     Obligation may already answer it: a processor's duties reach it through the processing
     agreement, which is a contract, plus duties that are its own.
-19. **Role-dependent mapping strength.** Mapping targets lose `applicability`. One published mapping
+    - **A role that triggers an obligation.** A role such as GDPR controller or processor brings an
+      obligation, and the only place to say so is `binding.text`. Is that enough?
+15. **Role-dependent mapping strength.** Mapping targets lose `applicability`. One published mapping
     gave a regulation clause one strength for manufacturers and another for open source stewards. A
     role is an obligation input, which has no home on a mapping. Is one MappingDocument per role, or
     prose, enough?
-20. **Exceptions to an inherited requirement.** Partly settled: a register acceptance is planned,
+16. **Exceptions to an inherited requirement.** Partly settled: a register acceptance is planned,
     not an exception. An exclusion names it with `accepts`, and a finding it covers stays open. An
     exception is `Waived` and out of scope. A child cannot exclude what its parent selected, so a
     child that cannot keep an inherited requirement stops extending. What remains: should a child
     have a recorded way to deviate from one inherited requirement short of that, and would it use
     `Waived` or a new structure?
-21. **One level per scale across items.** Selection unites items for one catalog. Two items could
-    select `tlp-amber` and `tlp-red`, and the union would bind both halves of CCC's replacing pairs,
-    the same failure as question 16 with no tailoring up. Should one level per scale hold across
-    every item for a catalog, not only within one? Because a level binds every asset the Policy
-    governs, assets that map to `tlp-amber` and `tlp-red` go in different Policies (see
-    [Membership](#membership)); what remains is whether a schema or tool rule enforces that.
-22. **Role Policies under one parent.** A product that must follow its business unit's Policy and a
+17. **Role Policies under one parent.** A product that must follow its business unit's Policy and a
     GDPR controller role Policy can extend only one. Chaining them (business unit, then role, then
     product) forces a hierarchy the two don't have. Should role Policies combine some other way, or
     is one Policy per role and product enough?
-23. **Settled: where the scoring matrix belongs.** There is no matrix. This proposal adds only the
-    `weight` fields; a finding's `degree` is
-    [enhancements#13](https://github.com/gemaraproj/enhancements/issues/13)'s.
-24. **An exclusion with a reason alone.** An exclusion for something absent, or for a reason the
+18. **An exclusion with a reason alone.** An exclusion for something absent, or for a reason the
     catalog already gives in a group's description or a guidance catalog's `exemptions`, names no
     guideline and no treatment. Should an exclusion's justification be allowed to give `text` alone,
     or must it name what it implements or the acceptance it relies on (`accepts`)? The prototype
     allows `text` alone on exclusions.
-25. **Reasons with no field.** A control selected only because the catalog's own description of a
+    - **Guidance exclusions.** A guideline implements and mitigates nothing, so the prototype gives
+      a guidance exclusion `text` only, with no `implements` or `mitigates`. Should it?
+19. **Reasons with no field.** A control selected only because the catalog's own description of a
     level says it is for this kind of asset names nothing to implement or mitigate, so its
     justification has nowhere to go but a comment. A weight's rationale has no field either. Should
     either have one? The prototype leaves a selection's justification optional, so either can be
     left out.
-26. **Guidance exclusions.** A guideline implements and mitigates nothing, so the prototype gives a
-    guidance exclusion `text` only, with no `implements` or `mitigates`. Should it?
-27. **A binding's source as a whole document.** `binding.source` cites one entry. A contract or a
+20. **A binding's source as a whole document.** `binding.source` cites one entry. A contract or a
     charter that imposes an obligation often has no entries to cite. Should `source` also accept a
     whole artifact? [gemara#638](https://github.com/gemaraproj/gemara/issues/638)'s `#Citation` (a
     mapping reference plus optional locators, such as "Art. 13") answers both cases. Recommended:
     type `source` as `#Citation` once #638 lands, and keep `#EntryMapping` until then.
-28. **Inherited guidance.** A child inherits its parent's requirement set. Does that include the
+21. **Inherited guidance.** A child inherits its parent's requirement set. Does that include the
     parent's guidance selections, so that a child's control may `implements` a guideline the parent
     adopted, or must the child select the guidance again?
-29. **A role that triggers an obligation.** A role such as GDPR controller or processor brings an
-    obligation, and the only place to say so is `binding.text`. Is that enough?
+
+Settled:
+
+- **Where the adoption trigger lives.** Whether the trigger for adopting a catalog, such as the CRA
+  for products on the EU market, is stated as text or cited from scope. Replaced by a guidance
+  selection's `binding`, whose `text` states the trigger and whose `source` may cite the clause that
+  imposes it (see [Justification](#justification)).
+- **Naming the obligations a Policy answers to.** Whether a harmonized set names its obligations in
+  a justification or in a field of their own. Replaced by guidance selections: the Policy selects
+  the obligations in `requirements.guidance`, and each control selection's `implements` names the
+  guideline it meets (see [Meeting obligations through a harmonized
+  set](#meeting-obligations-through-a-harmonized-set)).
+- **Which treatment a justification names.** `mitigates` names a mitigation, on an item or an entry,
+  and never appears on an exclusion. On an item it covers every entry the item selects; on an entry
+  it adds to the item's, so that control counts toward both treatments. An exclusion names the
+  register acceptance it relies on in `accepts`, which a selection never sets. CUE checks where each
+  field appears; which kind of treatment each names needs the register, so it is a tool rule.
+  Enhancements#3 records the same among its settled points.
+- **The scoring matrix.** There is no matrix: a Policy sets weights, a finding states a
+  degree, and ranking is a tool view. This proposal adds only the `weight` fields; a finding's
+  `degree` is [enhancements#13](https://github.com/gemaraproj/enhancements/issues/13)'s.
 
 ### Test Plan
 
@@ -1454,3 +1463,7 @@ To be written before `implementable`. Known so far:
   and risk assessment, and using more than one is normal. A reviewer checks a scope asset's level
   against its classification; how to link the two is enhancements#3, open question 13. Narrowed
   open question 7.
+- 2026-12-22: Made review-ready. Pointed Schema Compatibility to the phase this proposal lands in
+  (enhancements#3, Landing in phases). Collected settled open questions under Settled, merged the two
+  on the scoring matrix, and listed three questions under the one they depend on; renumbered from 29
+  to 21 and updated references. No design changed.
