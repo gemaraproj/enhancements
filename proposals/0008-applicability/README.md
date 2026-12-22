@@ -461,6 +461,9 @@ This ships in phase 1 of enhancements#3's landing plan, in one release with the 
     mitigate. Should its reason have a field?
 20. **A binding's source as a whole document.** A contract often has no entries to cite. Recommended: type
     `source` as `#Citation` once [gemara#638](https://github.com/gemaraproj/gemara/issues/638) lands.
+21. **Obligations that don't bind.** `binding` records why adopted guidance binds. If an organization finds
+    that a regulation or framework doesn't apply, where should it record that, with the reason and evidence
+    ([gemara#797](https://github.com/gemaraproj/gemara/issues/797))?
 
 ### Test Plan
 
