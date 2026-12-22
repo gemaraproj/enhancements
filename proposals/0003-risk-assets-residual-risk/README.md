@@ -37,7 +37,7 @@ RiskCatalog (risk register)
         │  cited at a version
         ▼
 Policy vN
-  scope assets and the levels that bind them
+  scope: which resources hold which assets, and the levels that bind them
   requirements: every control; each one that carries a mitigation names it
   residuals: target residual per treatment, who accepted it and when
         │  selection recorded in the logs
@@ -69,15 +69,15 @@ justifications, applicability and `extends`.
 
 ### Goals
 
-- Make the `RiskCatalog` the risk register, with asset classes, inherent ratings and treatments.
-- Give governed resources an asset class without an inventory.
+- Make the `RiskCatalog` the risk register, with assets, inherent ratings and treatments.
+- Say which governed resources hold which assets, without an inventory.
 - Let a Policy state the residual its controls leave, and who accepted it.
 - Let an audit record the actual residual against the same treatment.
-- Let tools derive the threats, candidate controls and weaknesses that follow from a Policy's scope.
+- Let tools find the risks, threats, candidate controls and weaknesses that follow from a Policy's scope.
 
 ### Non-Goals
 
-- **An asset inventory or system topology.** Gemara labels resources with asset classes. The list of
+- **An asset inventory or system topology.** An asset here is a kind of information or process. The list of
   resources stays in the platforms that hold them.
 - **Computing risk.** Gemara records ratings and results; a method does the math.
 - **Treatment plans** with actions, owners and dates.
@@ -106,7 +106,7 @@ control, so counting some in the register too would count them twice.
 2. **Control results never change a rating.** They feed the next Policy version. Ratings change only
    through a new assessment, which an audit can prompt by finding the assessment itself wrong. The risk
    owner can revisit a treatment at any time, in a new register version.
-3. **Catalogs describe classes, not instances.** A resource gets its class from the scope asset that
+3. **Catalogs describe kinds, not instances.** A resource gets its assets from the scope entry that
    selects it.
 4. **Context is shared; ratings are scoped.** An organization's register can hold only context. Each scoped
    register extends it and rates its own risks.
@@ -120,9 +120,9 @@ The register is optional. A Policy with no `RiskCatalog` still works.
 
 | ID | As a… | I want to… | See |
 |:---|:---|:---|:---|
-| UC1 | risk owner | define classification levels once, so every risk starts from the same baseline impact | [Asset classes](#classifications-and-asset-classes) |
-| UC2 | platform team | share asset classes and classifications, and let each project rate its own risks | [The register](#the-register) |
-| UC3 | policy author | say which resources hold which kind of asset, without listing them | [Scope](#scope) |
+| UC1 | risk owner | say once what harm to each asset costs, so every risk to it starts from the same impact | [Assets](#assets) |
+| UC2 | platform team | share assets and classifications, and let each project rate its own risks | [The register](#the-register) |
+| UC3 | policy author | say which resources hold which assets, without listing them | [Scope](#scope) |
 | UC4 | policy author | see which threats and controls my scope brings into play | [Tools](#what-tools-work-out) |
 | UC5 | risk assessor | rate the inherent risk for the scope I assessed | [Risks](#risks-and-ratings) |
 | UC6 | policy author | state the residual my controls leave, accepted by the risk owner | [Residuals](#residuals) |
@@ -140,8 +140,7 @@ The register is optional. A Policy with no `RiskCatalog` still works.
 | Likelihood | The chance that it happens |
 | Risk rating | The level of risk: impact and likelihood combined |
 | Severity | How bad a finding is. Used on findings, not risks |
-| Asset class | A kind of information or business process that many resources hold, such as customer records |
-| Criticality | How much each kind of harm to an asset class costs |
+| Asset | A kind of information or business process worth protecting, such as customer records. Not a system or a resource |
 | Weakness | A gap a threat can get through |
 
 The [Gemara model](https://gemara.openssf.org/model/) and its layers don't change. The lexicon gains
@@ -173,14 +172,14 @@ The YAML excerpts come from one example, an online store. The full files are in 
 	// extends names the one parent register whose context this one inherits
 	extends?: #ArtifactMapping
 
-	// scope lists the assets this assessment covers; required when risks are rated
+	// scope says which resources this assessment covers; required when risks are rated
 	scope?: #Scope
 
 	// classifications is the organization's data classification scheme
-	classifications?: [#Classification, ...#Classification]
+	classifications?: [#Group, ...#Group]
 
-	// asset-classes lists classes of primary asset, not inventory items
-	"asset-classes"?: [#AssetClass, ...#AssetClass]
+	// assets lists the kinds of information and business process worth protecting
+	assets?: [#Asset, ...#Asset]
 
 	// risk-criteria record how impact and likelihood combine into a rating
 	"risk-criteria"?: #RiskCriteria
@@ -198,29 +197,35 @@ The YAML excerpts come from one example, an online store. The full files are in 
 }
 ```
 
-- A child register inherits its parent's classifications, asset classes, risk categories and risk criteria.
+- A child register inherits its parent's classifications, assets, risk categories and risk criteria.
   It never inherits risks or treatments, and may not redeclare a parent's id.
 - A register holds one treatment decision per risk. A scope that rates or treats a risk differently uses
   its own register, extending the same parent.
 - Every reference that can reach a parent is an `#EntryMapping` naming its register. CUE checks references
   to the register's own id; references to the parent are tool rules.
 
-### Classifications and asset classes
+### Assets
 
-A classification sets the baseline impact of each kind of harm. An asset class names its classification, can
-raise that baseline, and lists the capabilities it relies on, which are the routes threats reach it by.
+An asset is a kind of information or business process. It says what harm to it costs, and risks and scopes
+refer to it.
 
 ```cue
-// Classification is one level of a data classification scheme.
-#Classification: {
-	id:                string
-	title:             string
-	description:       string
-	"baseline-impact": #BaselineImpact
+#Asset: {
+	id:          string
+	title:       string
+	description: string
+
+	// classification names a level of the classification scheme
+	classification?: #EntryMapping
+
+	// owner names the roles that own this asset
+	owner?: #RACI
+
+	// impact rates what each kind of harm to this asset costs
+	impact?: #AssetImpact
 }
 
-// BaselineImpact rates the impact of each kind of harm before any context is known.
-#BaselineImpact: {
+#AssetImpact: {
 	confidentiality?: #Impact
 	integrity?:       #Impact
 	availability?:    #Impact
@@ -228,94 +233,48 @@ raise that baseline, and lists the capabilities it relies on, which are the rout
 
 // Impact is a consequence, not a level of risk: #RiskRating combines it with likelihood.
 #Impact: "Low" | "Medium" | "High" | "Critical"
-
-// AssetClass is a class of primary asset: information or a business process.
-#AssetClass: {
-	id:          string
-	title:       string
-	description: string
-
-	// classification names a level in this register or its parent
-	classification?: #EntryMapping
-
-	// baseline-impact raises the classification's baseline, per kind of harm; never lowers it
-	"baseline-impact"?: #BaselineImpact
-
-	// owner names the roles that own this asset class
-	owner?: #RACI
-
-	// dimensions categorize this class; they never select requirements
-	dimensions?: #Dimensions
-
-	// capabilities are the Layer 2 capabilities this class relies on
-	capabilities?: [#MultiEntryMapping, ...#MultiEntryMapping]
-}
-
-// Dimensions are main's, moved from the Policy's scope.
-#Dimensions: {
-	technologies?: [string, ...string]
-	geopolitical?: [string, ...string]
-	// sensitivity lists classification ids
-	sensitivity?: [string, ...string]
-	users?: [string, ...string]
-	groups?: [string, ...string]
-}
 ```
 
 ```yaml
-classifications:
-  - id: restricted
-    title: Restricted
-    description: Business records such as invoices and bank details.
-    baseline-impact:
-      confidentiality: High
-
-asset-classes:
+assets:
   - id: invoice-records
     title: Invoice records
     description: Issued invoices, including the bank details customers pay to.
     classification:
       reference-id: store-risks
       entry-id: restricted
-    baseline-impact:
+    impact:
       confidentiality: High
       integrity: Critical # a changed bank account moves money
-    capabilities:
-      - reference-id: store-capabilities
-        entries:
-          - entry-id: CAP-VPN
-          - entry-id: CAP-EMAIL
 ```
 
-- CUE checks the baseline rule against the register's own classifications; against a parent's, it is a tool
-  rule.
-- A classification names no applicability group. The policy author puts the level on the scope asset, and a
-  reviewer checks it (open question 9).
+- A classification is a label. It sets no impact and names no applicability group. The policy author puts the
+  level on the scope entry, and a reviewer checks it (open question 9).
+- An asset doesn't list what it runs on or which threats reach it. The risks name the threats.
 
 ### Scope
 
-A Policy and a register share `#Scope`. It lists assets: resources selected as instances of an asset class.
-In a Policy, each asset also carries the applicability groups that hold for it (proposal 0008).
+A Policy and a register share `#Scope`. Each entry selects resources and says which assets they hold. In a
+Policy, an entry also carries the applicability groups that hold for it (proposal 0008).
 
 ```cue
 #Scope: {
-	// assets are the governed or assessed assets
-	assets?: [#ScopeAsset, ...#ScopeAsset]
+	in?: [#ScopeEntry, ...#ScopeEntry]
 
-	// out carves resources out of the in-scope assets
+	// out carves resources out of what in selects
 	out?: [#ScopeExclusion, ...#ScopeExclusion]
 }
 
-#ScopeAsset: {
+#ScopeEntry: {
 	id: string
-
-	// asset-class names the class the selected resources are instances of
-	"asset-class": #EntryMapping
 
 	// resources selects the real resources
 	resources: #ResourceSelector
 
-	// applicability lists the applicability groups this asset carries
+	// holds names the register's assets that these resources hold, or the processes they run
+	holds: [#EntryMapping, ...#EntryMapping]
+
+	// applicability lists the applicability groups these resources carry
 	applicability?: [string, ...string]
 }
 
@@ -337,21 +296,20 @@ In a Policy, each asset also carries the applicability groups that hold for it (
 #Resource: {
 	// ...existing fields...
 
-	// asset-classes labels a resource whose class the evaluator already knows; used only when no
-	// scope asset matches
-	"asset-classes"?: [#EntryMapping, ...#EntryMapping]
+	// holds names the assets the evaluator already knows are here; used only when no scope entry matches
+	holds?: [#EntryMapping, ...#EntryMapping]
 }
 ```
 
 ```yaml
 scope:
-  assets:
+  in:
     - id: customer-buckets
-      asset-class:
-        reference-id: store-risks
-        entry-id: customer-records
       resources:
         uris: ["s3://store-prod-customers*"]
+      holds:
+        - reference-id: store-risks
+          entry-id: customer-records
       applicability: [tlp-red]
   out:
     - resources:
@@ -363,13 +321,13 @@ A bucket created tomorrow is covered without anyone adding it. Matching is a too
 
 - A resource matches a selector when it matches every field set. A field matches when any of its patterns
   does.
-- A resource can match several assets, and then has several classes.
-- An exclusion wins over a match. With no match, the resource's own label applies. With neither, it has no
-  asset class.
+- A resource can match several entries, and then holds the assets of all of them.
+- An exclusion wins over a match. With no match, the resource's own `holds` applies. With neither, what it
+  holds is unknown.
 
 ### Risks and ratings
 
-A risk is a scenario: a threat reaching an asset class and doing one kind of harm.
+A risk is a scenario: a threat reaching an asset and doing one kind of harm.
 
 ```cue
 #Risk: {
@@ -378,8 +336,8 @@ A risk is a scenario: a threat reaching an asset class and doing one kind of har
 	// group (existing) becomes a reference to a risk category in this register or its parent
 	group: #EntryMapping
 
-	// asset-classes name the classes this scenario harms
-	"asset-classes"?: [#EntryMapping, ...#EntryMapping]
+	// assets name what this scenario harms
+	assets?: [#EntryMapping, ...#EntryMapping]
 
 	// harm is the one security property harmed; a scenario that harms two is two risks
 	harm?: #Harm
@@ -387,8 +345,7 @@ A risk is a scenario: a threat reaching an asset class and doing one kind of har
 	// consequence describes the consequence in prose; it replaces the free-text impact
 	consequence?: string
 
-	// threats (existing) narrows the scenario; when omitted, it covers every threat that reaches its
-	// asset classes' capabilities
+	// threats (existing) names the threats that make up the scenario
 
 	// risk-rating combines impact and likelihood: the inherent level of risk, before any control. It
 	// replaces severity
@@ -403,7 +360,7 @@ A risk is a scenario: a threat reaching an asset class and doing one kind of har
 	evidence?: [#ArtifactMapping, ...#ArtifactMapping]
 
 	// rationale explains the ratings: how much is at stake, who the harm reaches, and why an impact is
-	// below the baseline
+	// below its assets'
 	rationale?: string
 
 	// a rating is all or nothing
@@ -431,7 +388,7 @@ risks:
       reference-id: store-risks
       entry-id: data-protection
     harm: Confidentiality
-    asset-classes:
+    assets:
       - reference-id: store-risks
         entry-id: customer-records
     impact: High
@@ -445,11 +402,10 @@ risks:
       notifying the authority and the customers.
 ```
 
-- Impact starts from the baseline and is adjusted for how much is at stake and who the harm reaches.
+- Impact starts from the asset's and is adjusted for how much is at stake and who the harm reaches.
 - Detection is part of likelihood, not a third rating (open question 18).
 - A risk not yet analysed is listed without a rating.
-- A risk that lists no threats gains one when its asset class gains a capability. A tool reports it, so the
-  risk can be rated again.
+- A tool reports a rated risk that names no threats, and a threat that no risk names.
 - `#Severity` is left for findings. Its comments on `main` describe consequences, and that wording moves to
   `#Impact`.
 
@@ -518,7 +474,7 @@ its controls are the Policy selections whose justification `mitigates` names it 
 	justification: string
 }
 
-// AvoidedRisk records that the activity ended or the asset was removed.
+// AvoidedRisk records that the activity ended or the asset is gone.
 #AvoidedRisk: {
 	id:            string
 	risk:          string
@@ -706,12 +662,12 @@ roll-up.
 
 ### Weaknesses
 
-Under a Policy, each threat in play is in one of five states. The first three never appear in an evaluation,
+Each threat is in one of five states. The first three never appear in an evaluation,
 and a tool finds them by walking the artifacts. No schema change is needed.
 
 | State | What shows it |
 |:---|:---|
-| **Unassessed** | The threat reaches a capability in play, but no risk includes it |
+| **Unassessed** | A threat catalog the register cites has the threat, but no risk names it |
 | **Uncontrolled** | No control tied to the risk's mitigation maps to the threat, and no acceptance or share covers it |
 | **Unverified** | A control is selected, but no plan covers it, or no log was produced this period |
 | **Failed** | The control's evaluation failed |
@@ -723,40 +679,38 @@ These rules need more than one file. The website documents them, and go-gemara g
 
 What is in play for a Policy (UC4):
 
-1. The asset classes of its scope assets, then the capabilities those classes rely on.
-2. The threats that reach those capabilities, then the register's risks on those classes.
+1. The assets its scope holds, then the register's risks to those assets.
+2. The threats those risks name.
 3. **Candidate controls:** the ones that map to those threats, at the level the Policy selects.
 
 Candidates are a check, not a selection. A tool reports the difference from `requirements`.
 
 | Subject | Rule |
 |:---|:---|
-| Threats | A risk's threats are those reaching its asset classes' capabilities, or the ones it narrows to |
-| Baseline impact | A risk's is the highest criticality of its asset classes for its kind of harm |
-| High-water mark | The highest criticality per kind of harm among the asset classes in a Policy's scope |
-| Resource class | As under [Scope](#scope) |
-| Parent register | A reference names an entry the parent declares; a child redeclares no parent id and lowers no parent baseline |
+| Starting impact | A risk's is the highest `impact` of its assets for its kind of harm |
+| High-water mark | The highest `impact` per kind of harm among the assets a Policy's scope holds |
+| What a resource holds | As under [Scope](#scope) |
+| Parent register | A reference names an entry the parent declares; a child redeclares no parent id |
 | Aliases | References in different files match on the artifact's `metadata.id` and `version`, not the alias |
 | Treatments | A residual names a mitigation or an acceptance; `mitigates` names a mitigation; `accepts` names an acceptance |
-| Avoided risks | No in-scope asset carries an asset class that an avoided risk harms |
+| Avoided risks | No scope entry holds an asset that an avoided risk harms |
 | Acceptance | The holder of `accepted-by` is the risk's accountable owner (open question 28) |
-| What a failed check puts at stake | The highest inherent risk rating among the risks that the failed control's mitigations treat on the resource's asset classes, or among all the risks they treat when the resource has none. Unrated risks are reported, and a resource out of scope has nothing at stake |
+| What a failed check puts at stake | The highest inherent risk rating among the risks that the failed control's mitigations treat on the assets the resource holds, or among all the risks they treat when that is unknown. Unrated risks are reported, and a resource out of scope has nothing at stake |
 | Audit scope | An audit's target falls within its Policy's scope |
-| Audit coverage | Each governed target has an actual residual for each target residual whose risk names one of its asset classes; otherwise the pair is reported unassessed |
+| Audit coverage | Each governed target has an actual residual for each target residual whose risk names an asset it holds; otherwise the pair is reported unassessed |
 
 Governed targets are the resources a Policy's scope selects, learned from an inventory or from the targets
 of its logs.
 
 A tool should also warn about:
 
-- a narrowed threat that reaches none of the risk's asset classes;
-- threats a risk gained since the register version a Policy cites;
+- threats added to a cited catalog since the register version a Policy cites;
 - an acceptance whose residual is lower than that of the mitigation it refines.
 
 The at-stake rule sorts failures without a new field. In the store example, a failed public-access check on a
 customer bucket puts `RSK-OBJECT-READ` at stake, which is High. The same failure on a product image bucket has
 nothing at stake, because the website Policy scopes it out. When a Policy governs both, they sort apart only if
-the two classes have separate risks (open question 8). A finding states a baseline severity, which can be adjusted
+the two assets have separate risks (open question 8). A finding states a baseline severity, which can be adjusted
 once a risk is attached to it ([gemara#626](https://github.com/gemaraproj/gemara/pull/626)).
 
 ### Landing in phases
@@ -766,9 +720,9 @@ The three proposals land as two schema releases, each with its own migration not
 | | Phase 1: register and Policy | Phase 2: audit |
 |:---|:---|:---|
 | Proposals | 0003 and 0008 | 0013, with this proposal's actual residual (UC14) |
-| Adds | The register, scope assets, `requirements`, `extends`, `residuals` | `policy`, verifications, findings, the opinion and the actual residual |
+| Adds | The register, scope entries, `requirements`, `extends`, `residuals` | `policy`, verifications, findings, the opinion and the actual residual |
 | Removes | The Policy's `risks`, `imports` and scope dimensions | The `AuditLog`'s `criteria` and `results` |
-| Changes elsewhere | `applicability` leaves `#Vector` and `#MappingTarget`; pointers use `entry-id`; the `EvaluationLog` records its selection; `#Resource` gains `asset-classes` | The `AuditLog`'s findings use the shared core from gemara#626 |
+| Changes elsewhere | `applicability` leaves `#Vector` and `#MappingTarget`; pointers use `entry-id`; the `EvaluationLog` records its selection; `#Resource` gains `holds` | The `AuditLog`'s findings use the shared core from gemara#626 |
 | Waits on | Both proposals `implementable` | Phase 1, 0013 `implementable`, gemara#626 and [gemara#506](https://github.com/gemaraproj/gemara/pull/506) |
 
 - **The register and the Policy ship together** so that a treatment never has two homes, or a Policy no link
@@ -780,7 +734,7 @@ The three proposals land as two schema releases, each with its own migration not
 ### Schema Compatibility
 
 `RiskCatalog` and `Policy` are experimental, so these breaking changes can ship in a minor release. The one
-stable-schema change here, `#Resource.asset-classes`, is optional. Proposal 0008 lists its own.
+stable-schema change here, `#Resource.holds`, is optional. Proposal 0008 lists its own.
 
 Migrating a `RiskCatalog`:
 
@@ -801,7 +755,7 @@ Migrating a `Policy`:
 |:---|:---|
 | `risks` is removed | Add `mitigates` to the control selections that carry each mitigation, and `accepts` to an exclusion that relies on an acceptance |
 | `residuals` is new | Add one for each treatment cited, with `accepted-by` and `accepted` |
-| Scope is assets | List assets with selectors; move dimensions to the register's asset classes |
+| Scope selects resources | Replace the dimensions under `in` and `out` with entries that select resources. `sensitivity` becomes an asset's `classification`; the others have no new field (open question 7) |
 
 ### Test Plan
 
@@ -810,12 +764,13 @@ an unrated risk, one with an avoided risk, and a log whose target carries a fall
 
 Negative fixtures, one per rule:
 
-- **References:** an undefined asset class, classification or risk category; an undeclared register, role or
+- **References:** an undefined asset, classification or risk category; an undeclared register, role or
   party; a treatment of a risk the register doesn't list.
-- **Uniqueness:** duplicate classification, asset class, scope asset or treatment ids; two residuals for one
+- **Uniqueness:** duplicate classification, asset, scope entry or treatment ids; two residuals for one
   treatment.
-- **Scope:** an empty selector; an exclusion with no reason; a selected level that no asset carries.
-- **Ratings:** a partial rating; a value that isn't a listed level; a baseline lower than the classification's.
+- **Scope:** an empty selector; an exclusion with no reason; an entry that holds nothing; a selected
+  level that no entry carries.
+- **Ratings:** a partial rating; a value that isn't a listed level.
 - **Treatments and residuals:** an acceptance with no justification or authority; a criterion with no bound; a
   residual with no `accepted-by` or `accepted`.
 - **Extends:** a register with two parents.
@@ -844,31 +799,30 @@ Numbers are stable, because proposals 0008 and 0013 cite them.
 
 **Assets and classification**
 
-7. **Selector fields.** Platform tags or owners would make selectors more precise, but need new fields on
-   `#Resource`. Should they be added?
-8. **How far a risk reaches within the scope.** A risk rated once for two asset classes can't rate them
+7. **Selector fields.** Platform tags, owners or regions would make selectors more precise, but need new fields on
+   `#Resource`. Should they be added? `main`'s `technologies`, `geopolitical`, `users` and `groups` have no new
+   home until then.
+8. **How far a risk reaches within the scope.** A risk rated once for two assets can't rate them
    differently without a second risk or register. Should `#Risk` or an acceptance have its own narrowing
    scope? And when a parent and child register both cover an asset, which treatment applies?
 9. **Linking classification to a catalog's levels.** The policy author asserts the level and a reviewer checks
    it. Recommended for now. If automation needs more, use an organization's `MappingDocument` from
    classification to applicability groups.
    - What is the high-water mark checked against? Recommended: report it only.
-   - How would an asset class that raises one kind of harm affect a link keyed on classification?
 10. **Requiring `scope` when risks are rated.** The prototype does, which affects every existing register with
     risks. Should it?
-11. **When the level check runs.** A level still counts as carried when exclusions remove all of an asset's
-    resources, and a Policy with no scope assets selects any level unchecked. Should either be reported?
+11. **When the level check runs.** A level still counts as carried when exclusions remove all of an entry's
+    resources, and a Policy with no scope entries selects any level unchecked. Should either be reported?
 12. **The published shape of `extends`.** The prototype keeps `#Catalog`'s list with a one-parent check, because
     the JSON Schema generator can't express the limit. Should the schema use the single mapping shown here?
-13. **What feeds likelihood.** How exposed a capability is lives only in `rationale`. Recommended: record an
-    exposure level per capability in the register.
-14. **Requiring `harm` with a rating.** Without it, a tool can't find the baseline impact. Recommended: require
+13. **What feeds likelihood.** How exposed an asset is lives only in `rationale`. Recommended: leave it there until
+    a rule needs it.
+14. **Requiring `harm` with a rating.** Without it, a tool can't find the starting impact. Recommended: require
     it.
 15. **Approving the categorization.** Should the register record who approved its classifications, and when?
-16. **Register scope and Policy scope.** Should a tool report a governed asset that no cited register assessed?
+16. **Register scope and Policy scope.** Should a tool report a governed resource that no cited register assessed?
     Recommended: yes.
-17. **A child's own criteria and dimensions.** Recommended: a child declares no `risk-criteria`. `sensitivity`
-    holds bare ids, so should it use `#EntryMapping`s to reach a parent's classifications?
+17. **A child's own criteria.** Recommended: a child declares no `risk-criteria`.
 
 **Assessment, treatment and residual risk**
 
@@ -905,11 +859,13 @@ Numbers are stable, because proposals 0008 and 0013 cite them.
 
 - **Separate proposals for each part.** A residual with nothing to compare it to is hard to judge alone.
 - **An asset inventory in the register.** Layer 3 can't know instances, and inventories already exist.
-- **A separate asset class catalog.** Not until a second user needs the same classes.
-- **Listing every threat by hand.** It misses the ones nobody thought of.
+- **A separate asset catalog.** Not until a second user needs the same assets.
+- **Capabilities on an asset, to derive its threats.** The list is hard to fill in and keep current. Comparing the
+  cited threat catalogs with the threats the risks name finds the ones nobody assessed.
+- **A baseline impact on each classification, raised per asset.** Impact would be set in two places.
 - **Applicability groups on classifications.** That is a second place that selects. Only `requirements` does.
-- **Labels on resources as the only way.** Every evaluator would need the register, and new resources would have
-  no class until tagged.
+- **Labels on resources as the only way.** Every evaluator would need the register, and what a new resource
+  holds would be unknown until it was tagged.
 - **Treatment or rating in the Policy.** Both are outputs of the assessment. A rating there also makes the Policy an
   input to its own risk picture.
 - **Residual in the register.** With several Policies picking different controls, one value is wrong for all but one.
@@ -950,3 +906,5 @@ Numbers are stable, because proposals 0008 and 0013 cite them.
   `reach`, `likelihood` on residuals, the numeric scales and score mappings, and the tolerance rule
 - 2026-12-22: Removed `max-severity` from the risk category
 - 2026-12-22: A finding states a severity, which can be adjusted for an attached risk, as in gemara#626
+- 2026-12-22: Slimmed asset classes to `assets`: a title, classification, owner and impact. Removed baseline impacts,
+  dimensions and capabilities, and `scope` lists the resources that hold each asset

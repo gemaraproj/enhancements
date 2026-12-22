@@ -35,13 +35,13 @@ contacts:
   accountable: [fraud-owner]
 
 scope:
-  assets:
+  in:
     - id: invoicing-share
-      asset-class:
-        reference-id: store-risks
-        entry-id: invoice-records
       resources:
         ids: ["invoicing-share-*"]
+      holds:
+        - reference-id: store-risks
+          entry-id: invoice-records
       # invoice records are classified restricted, which the store handles at the amber level
       applicability: [tlp-amber]
 

@@ -49,22 +49,22 @@ contacts:
   accountable: [privacy-owner]
 
 scope:
-  assets:
+  in:
     - id: customer-buckets
-      asset-class:
-        reference-id: store-risks
-        entry-id: customer-records
       resources:
         uris: ["s3://store-prod-customers*"]
+      holds:
+        - reference-id: store-risks
+          entry-id: customer-records
       # customer records are classified personal, which the store handles at the red level
       applicability: [tlp-red]
     - id: orders-db
-      asset-class:
-        reference-id: store-risks
-        entry-id: order-records
       resources:
         ids: ["orders-db-*"]
         environments: [production]
+      holds:
+        - reference-id: store-risks
+          entry-id: order-records
   out:
     - resources:
         uris: ["s3://store-cdn-*"]
@@ -72,7 +72,7 @@ scope:
 
 requirements:
   controls:
-    # the level an in-scope asset carries; it needs no justification
+    # the level a scope entry carries; it needs no justification
     - reference-id: store-controls
       applicability: [tlp-red]
     # the controls each mitigation relies on; one item per mitigation, because a

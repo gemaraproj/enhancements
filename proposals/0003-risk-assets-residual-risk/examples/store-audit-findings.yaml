@@ -1,5 +1,5 @@
 # Excerpts from two audits, not complete AuditLogs. Proposal 0013 defines the shape.
-# the audit of one customer bucket, which the customer-buckets scope asset selects
+# the audit of one customer bucket, which the customer-buckets scope entry selects
 target:
   id: bucket-prod-customers
   name: bucket-prod-customers
@@ -45,7 +45,7 @@ findings:
         Possible likelihood with High impact for the period. Above the
         Medium the policy targeted.
 ---
-# the audit of the orders database, which the orders-db scope asset selects; its own
+# the audit of the orders database, which the orders-db scope entry selects; its own
 # finding on CTL-VPN-MFA matches the one above and is left out
 target:
   id: orders-db-primary
