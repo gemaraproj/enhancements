@@ -206,8 +206,15 @@ The YAML excerpts come from one example, an online store. The full files are in 
 
 ### Assets
 
-An asset is a kind of information or business process. It says what harm to it costs, and risks and scopes
-refer to it.
+An asset is a kind of information or business process. It says what harm to it costs and which capabilities it
+relies on, and risks and scopes refer to it.
+
+```
+Risk ──names──▶ Threat ──through vectors──▶ Capability ◀──relies on── Asset
+  └────────────────────────────harms──────────────────────────────────▲
+```
+
+The capability is where the two paths meet: a risk's threats should reach a capability that its asset relies on.
 
 ```cue
 #Asset: {
@@ -223,6 +230,9 @@ refer to it.
 
 	// impact rates what each kind of harm to this asset costs
 	impact?: #AssetImpact
+
+	// capabilities are the Layer 2 capabilities this asset relies on: where threats reach it
+	capabilities?: [#MultiEntryMapping, ...#MultiEntryMapping]
 }
 
 #AssetImpact: {
@@ -246,11 +256,17 @@ assets:
     impact:
       confidentiality: High
       integrity: Critical # a changed bank account moves money
+    capabilities:
+      - reference-id: store-capabilities
+        entries:
+          - entry-id: CAP-VPN
+          - entry-id: CAP-EMAIL
 ```
 
 - A classification is a label. It sets no impact and names no applicability group. The policy author puts the
   level on the scope entry, and a reviewer checks it (open question 9).
-- An asset doesn't list what it runs on or which threats reach it. The risks name the threats.
+- An asset names no threats. Which ones reach it follows from its capabilities, and the risks name the ones
+  assessed.
 
 ### Scope
 
@@ -405,7 +421,8 @@ risks:
 - Impact starts from the asset's and is adjusted for how much is at stake and who the harm reaches.
 - Detection is part of likelihood, not a third rating (open question 18).
 - A risk not yet analysed is listed without a rating.
-- A tool reports a rated risk that names no threats, and a threat that no risk names.
+- A tool reports a rated risk that names no threats, and a threat that reaches an asset but that no risk to it
+  names.
 - `#Severity` is left for findings. Its comments on `main` describe consequences, and that wording moves to
   `#Impact`.
 
@@ -662,12 +679,12 @@ roll-up.
 
 ### Weaknesses
 
-Each threat is in one of five states. The first three never appear in an evaluation,
+Under a Policy, each threat in play is in one of five states. The first three never appear in an evaluation,
 and a tool finds them by walking the artifacts. No schema change is needed.
 
 | State | What shows it |
 |:---|:---|
-| **Unassessed** | A threat catalog the register cites has the threat, but no risk names it |
+| **Unassessed** | The threat reaches a capability that an asset in scope relies on, but no risk to that asset names it |
 | **Uncontrolled** | No control tied to the risk's mitigation maps to the threat, and no acceptance or share covers it |
 | **Unverified** | A control is selected, but no plan covers it, or no log was produced this period |
 | **Failed** | The control's evaluation failed |
@@ -679,8 +696,8 @@ These rules need more than one file. The website documents them, and go-gemara g
 
 What is in play for a Policy (UC4):
 
-1. The assets its scope holds, then the register's risks to those assets.
-2. The threats those risks name.
+1. The assets its scope holds, then the capabilities those assets rely on.
+2. The threats that reach those capabilities, then the register's risks to those assets that name them.
 3. **Candidate controls:** the ones that map to those threats, at the level the Policy selects.
 
 Candidates are a check, not a selection. A tool reports the difference from `requirements`.
@@ -704,7 +721,8 @@ of its logs.
 
 A tool should also warn about:
 
-- threats added to a cited catalog since the register version a Policy cites;
+- a risk's threat that reaches no capability its assets rely on;
+- threats that reach an asset only since the register version a Policy cites;
 - an acceptance whose residual is lower than that of the mitigation it refines.
 
 The at-stake rule sorts failures without a new field. In the store example, a failed public-access check on a
@@ -815,8 +833,8 @@ Numbers are stable, because proposals 0008 and 0013 cite them.
     resources, and a Policy with no scope entries selects any level unchecked. Should either be reported?
 12. **The published shape of `extends`.** The prototype keeps `#Catalog`'s list with a one-parent check, because
     the JSON Schema generator can't express the limit. Should the schema use the single mapping shown here?
-13. **What feeds likelihood.** How exposed an asset is lives only in `rationale`. Recommended: leave it there until
-    a rule needs it.
+13. **What feeds likelihood.** How exposed a capability is lives only in `rationale`. Recommended: record an
+    exposure level per capability in the register.
 14. **Requiring `harm` with a rating.** Without it, a tool can't find the starting impact. Recommended: require
     it.
 15. **Approving the categorization.** Should the register record who approved its classifications, and when?
@@ -860,8 +878,7 @@ Numbers are stable, because proposals 0008 and 0013 cite them.
 - **Separate proposals for each part.** A residual with nothing to compare it to is hard to judge alone.
 - **An asset inventory in the register.** Layer 3 can't know instances, and inventories already exist.
 - **A separate asset catalog.** Not until a second user needs the same assets.
-- **Capabilities on an asset, to derive its threats.** The list is hard to fill in and keep current. Comparing the
-  cited threat catalogs with the threats the risks name finds the ones nobody assessed.
+- **An asset with no link to capabilities.** Nothing would show how a threat reaches it, only the risk's word.
 - **A baseline impact on each classification, raised per asset.** Impact would be set in two places.
 - **Applicability groups on classifications.** That is a second place that selects. Only `requirements` does.
 - **Labels on resources as the only way.** Every evaluator would need the register, and what a new resource
@@ -906,5 +923,5 @@ Numbers are stable, because proposals 0008 and 0013 cite them.
   `reach`, `likelihood` on residuals, the numeric scales and score mappings, and the tolerance rule
 - 2026-12-22: Removed `max-severity` from the risk category
 - 2026-12-22: A finding states a severity, which can be adjusted for an attached risk, as in gemara#626
-- 2026-12-22: Slimmed asset classes to `assets`: a title, classification, owner and impact. Removed baseline impacts,
-  dimensions and capabilities, and `scope` lists the resources that hold each asset
+- 2026-12-22: Slimmed asset classes to `assets`: a classification, owner, impact and capabilities. Removed baseline
+  impacts and dimensions, and `scope` lists the resources that hold each asset

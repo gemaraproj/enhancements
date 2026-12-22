@@ -12,6 +12,9 @@ metadata:
     - id: store-threats
       title: Store Threat Catalog
       version: "1.0.0"
+    - id: store-capabilities
+      title: Store Capability Catalog
+      version: "1.0.0"
     - id: insurance-policy
       title: Cyber insurance policy
       version: "2026"
@@ -75,6 +78,12 @@ assets:
       accountable: [privacy-owner]
     impact:
       confidentiality: High
+    capabilities:
+      - reference-id: store-capabilities
+        entries:
+          - entry-id: CAP-OBJECT-STORAGE
+          - entry-id: CAP-VPN
+          - entry-id: CAP-EMAIL
   - id: public-files
     title: Public files
     description: Product images and downloads served to anyone.
@@ -83,6 +92,10 @@ assets:
       entry-id: public
     impact:
       confidentiality: Low
+    capabilities:
+      - reference-id: store-capabilities
+        entries:
+          - entry-id: CAP-OBJECT-STORAGE
   - id: invoice-records
     title: Invoice records
     description: Issued invoices, including the bank details customers pay to.
@@ -95,6 +108,11 @@ assets:
     impact:
       confidentiality: High
       integrity: Critical
+    capabilities:
+      - reference-id: store-capabilities
+        entries:
+          - entry-id: CAP-VPN
+          - entry-id: CAP-EMAIL
   - id: order-records
     title: Order records
     description: Orders that warehouse staff pick and ship.
@@ -104,6 +122,10 @@ assets:
     impact:
       confidentiality: Medium
       integrity: High
+    capabilities:
+      - reference-id: store-capabilities
+        entries:
+          - entry-id: CAP-VPN
 
 groups:
   - id: data-protection
