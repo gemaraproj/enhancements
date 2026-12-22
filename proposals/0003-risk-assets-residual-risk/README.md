@@ -188,6 +188,14 @@ The YAML excerpts come from one example, an online store. The full files are in 
 	// treatments records the treatment decided for each risk
 	treatments?: #Treatments
 }
+
+// RiskCategory loses max-severity: a residual is limited by the risk owner's acceptance.
+#RiskCategory: {
+	#Group
+
+	// appetite (existing) is the organization's attitude to risk of this category
+	appetite: #RiskAppetite
+}
 ```
 
 - A child register inherits its parent's classifications, asset classes, risk categories and risk criteria.
@@ -664,7 +672,7 @@ adherence:
 
 - The Policy selects every control its residuals count, including ones that were already running.
 - An inherited control counts only when the child Policy ties it to the treatment with its own `mitigates`.
-- The risk owner's acceptance is what makes a residual acceptable. No other limit judges it (open question 1).
+- The risk owner's acceptance is what makes a residual acceptable. No other limit judges it.
 
 ### Actual residual
 
@@ -781,6 +789,7 @@ Migrating a `RiskCatalog`:
 | `impact` becomes a rating | Move the prose to `consequence` |
 | A rating is all or nothing, and inherent | Re-rate each risk without counting controls, or list it unrated |
 | `severity` becomes `risk-rating` | Rename the field; the values stay the same |
+| `max-severity` leaves the risk category | Drop it. The Policy's `residuals` record what the risk owner accepted |
 | `group` becomes an `#EntryMapping` | Add the register's own id as `reference-id` |
 | `extends` names one parent | Keep one; the child inherits context only |
 | Treatments move in from the Policy | Move each `risks.mitigated` and `risks.accepted` entry to `treatments`, keeping its ids |
@@ -820,8 +829,8 @@ Numbers are stable, because proposals 0008 and 0013 cite them.
 
 **Across the proposal**
 
-1. **`max-severity` on a category.** It caps a risk rating, so its name no longer fits, and it competes with the
-   risk owner's acceptance. This proposal leaves it as on `main` and builds no rule on it. Recommended: remove it.
+1. **`max-severity` on a category.** Decided: removed. It competed with the risk owner's acceptance, which is what
+   limits a residual.
 2. **A Policy pinned to an older register.** When a later version changes a treatment the Policy carries, what
    should a tool report, and does the residual still stand?
 3. **An authorization decision.** Nothing records who decided that a system may operate given its actual
@@ -939,3 +948,4 @@ Numbers are stable, because proposals 0008 and 0013 cite them.
 - 2026-12-22: Added a tool rule for what a failed check puts at stake
 - 2026-12-22: Renamed a risk's `severity` to `risk-rating`, and left severity for findings. Removed `scale`,
   `reach`, `likelihood` on residuals, the numeric scales and score mappings, and the tolerance rule
+- 2026-12-22: Removed `max-severity` from the risk category
