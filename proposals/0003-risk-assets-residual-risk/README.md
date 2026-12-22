@@ -82,10 +82,10 @@ justifications, applicability and `extends`.
 - **Computing risk.** Gemara records ratings and results; a method does the math.
 - **Treatment plans** with actions, owners and dates.
 - **Exceptions (`Waived`).** A planned acceptance is not an exception.
-- **Settling disagreeing logs, adjusting a finding's own severity for risk, and grouping evidence gaps.**
-  These were UC10, UC11 and UC13 here. They wait on
+- **Settling disagreeing logs, rating findings, and grouping evidence gaps.** These were UC10, UC11 and UC13
+  here. Defining a finding's severity belongs to gemara#626. The rest waits on
   [gemara#626](https://github.com/gemaraproj/gemara/pull/626) and
-  [gemara#485](https://github.com/gemaraproj/gemara/issues/485), and move to a later proposal.
+  [gemara#485](https://github.com/gemaraproj/gemara/issues/485), and moves to a later proposal.
 
 ## Proposal
 
@@ -139,7 +139,7 @@ The register is optional. A Policy with no `RiskCatalog` still works.
 | Impact | The consequence if the scenario happens |
 | Likelihood | The chance that it happens |
 | Risk rating | The level of risk: impact and likelihood combined |
-| Severity | How bad a flaw is, on a finding. This proposal doesn't use it for risks |
+| Severity | How much of a risk a finding reopens. Used on findings, not risks |
 | Asset class | A kind of information or business process that many resources hold, such as customer records |
 | Criticality | How much each kind of harm to an asset class costs |
 | Weakness | A gap a threat can get through |
@@ -756,8 +756,9 @@ A tool should also warn about:
 The at-stake rule sorts failures without a new field. In the store example, a failed public-access check on a
 customer bucket puts `RSK-OBJECT-READ` at stake, which is High. The same failure on a product image bucket has
 nothing at stake, because the website Policy scopes it out. When a Policy governs both, they sort apart only if
-the two classes have separate risks (open question 8). The rule doesn't weigh how bad the flaw itself is; that
-waits for the later proposal on findings.
+the two classes have separate risks (open question 8). A finding's
+severity starts from this rating, and an auditor or reviewer can lower it for a partial failure or compensating
+controls ([gemara#626](https://github.com/gemaraproj/gemara/pull/626)).
 
 ### Landing in phases
 
@@ -768,7 +769,7 @@ The three proposals land as two schema releases, each with its own migration not
 | Proposals | 0003 and 0008 | 0013, with this proposal's actual residual (UC14) |
 | Adds | The register, scope assets, `requirements`, `extends`, `residuals` | `policy`, verifications, findings, the opinion and the actual residual |
 | Removes | The Policy's `risks`, `imports` and scope dimensions | The `AuditLog`'s `criteria` and `results` |
-| Changes elsewhere | `applicability` leaves `#Vector` and `#MappingTarget`; pointers use `entry-id`; the `EvaluationLog` records its selection; `#Resource` gains `asset-classes` | The shared finding core carries `degree` instead of `severity` |
+| Changes elsewhere | `applicability` leaves `#Vector` and `#MappingTarget`; pointers use `entry-id`; the `EvaluationLog` records its selection; `#Resource` gains `asset-classes` | The `AuditLog`'s findings use the shared core from gemara#626 |
 | Waits on | Both proposals `implementable` | Phase 1, 0013 `implementable`, gemara#626 and [gemara#506](https://github.com/gemaraproj/gemara/pull/506) |
 
 - **The register and the Policy ship together** so that a treatment never has two homes, or a Policy no link
@@ -916,7 +917,7 @@ Numbers are stable, because proposals 0008 and 0013 cite them.
 - **Controls listed on the mitigation.** Two links can disagree; one can't.
 - **Ratings that count existing controls.** The rating would depend on a Policy, and a control could count twice.
 - **Keeping the name `severity` for the level of risk.** Many readers take it to mean the consequence, which is
-  impact, and findings use it for how bad a flaw is.
+  impact, and findings use it for how much of a risk they reopen.
 - **Structured fields for scale and reach.** No rule read them. The `rationale` holds those facts.
 - **Detectability as its own rating.** It bears on likelihood or impact (open question 18).
 - **A criterion that names its plan.** The register would then name a Policy.
@@ -949,3 +950,4 @@ Numbers are stable, because proposals 0008 and 0013 cite them.
 - 2026-12-22: Renamed a risk's `severity` to `risk-rating`, and left severity for findings. Removed `scale`,
   `reach`, `likelihood` on residuals, the numeric scales and score mappings, and the tolerance rule
 - 2026-12-22: Removed `max-severity` from the risk category
+- 2026-12-22: A finding's severity starts from the risk rating, as designed for gemara#626
