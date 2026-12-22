@@ -1,0 +1,49 @@
+metadata:
+  id: eval-bucket-cdn-images-2026-12-05
+  type: EvaluationLog
+  gemara-version: "1.1.0"
+  date: "2026-12-05T06:00:00Z"
+  description: Daily storage configuration scan
+  author:
+    id: config-scanner
+    name: Storage config scanner
+    type: Software
+  mapping-references:
+    - id: store-controls
+      title: Store Control Catalog
+      version: "1.0.0"
+    - id: store-risks
+      title: Online Store Risk Register
+      version: "1.0.0"
+    - id: store-website-policy
+      title: Customer Website Policy
+      version: "1.0.0"
+
+target:
+  id: bucket-cdn-images
+  name: bucket-cdn-images
+  type: Software
+  environment: production
+  uri: s3://store-cdn-images
+
+result: Failed
+evaluations:
+  - name: Block public bucket access
+    result: Failed
+    message: The bucket allows public reads.
+    control:
+      reference-id: store-controls
+      entry-id: CTL-BLOCK-PUBLIC-BUCKET
+    assessment-logs:
+      - requirement:
+          reference-id: store-controls
+          entry-id: CTL-BLOCK-PUBLIC-BUCKET.01
+        plan:
+          reference-id: store-website-policy
+          entry-id: AP-BLOCK-PUBLIC
+        description: Read the bucket's public access settings.
+        result: Failed
+        message: Block public access is off.
+        applicability: [tlp-amber, tlp-red]
+        steps: [read-public-access-block]
+        start: "2026-12-05T06:00:00Z"

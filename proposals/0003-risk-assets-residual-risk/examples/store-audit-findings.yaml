@@ -1,0 +1,71 @@
+# Excerpts from two audits, not complete AuditLogs. Proposal 0013 defines the shape.
+# the audit of one customer bucket, which the customer-buckets scope entry selects
+target:
+  id: bucket-prod-customers
+  name: bucket-prod-customers
+  type: Software
+  uri: s3://store-prod-customers
+  environment: production
+findings:
+  - id: AUD-VPN-MFA
+    status: Not Compliant
+    description: >-
+      Two legacy service accounts logged in with a password alone for at least 30
+      days, through an old gateway profile.
+    control:
+      reference-id: store-controls
+      entry-id: CTL-VPN-MFA
+    # the highest-rated risk the control mitigates on this bucket
+    risk:
+      reference-id: store-risks
+      entry-id: RSK-PII-EXTRACT
+    severity: High
+    rationale: >-
+      Adjusted for the risk, which is rated Critical, because the failure is
+      partial: two service accounts skip MFA, not every login.
+    recommendations:
+      - text: Move the service accounts to workload identity and remove the old profile.
+        required: true
+  - id: AUD-PII-RESIDUAL
+    status: Not Compliant
+    description: >-
+      The policy's target assumed that every VPN login uses MFA. Both service
+      accounts can reach the customer buckets. Misdirected email, part of the same
+      scenario, has no control at all.
+    risk:
+      reference-id: store-risks
+      entry-id: RSK-PII-EXTRACT
+    residual:
+      treatment:
+        reference-id: store-risks
+        entry-id: ACC-LOW-CVSS
+      target-residual: Medium
+      actual: High
+      rationale: >-
+        Possible likelihood with High impact for the period. Above the
+        Medium the policy targeted.
+---
+# the audit of the orders database, which the orders-db scope entry selects; its own
+# finding on CTL-VPN-MFA matches the one above and is left out
+target:
+  id: orders-db-primary
+  name: orders-db-primary
+  type: Software
+  environment: production
+findings:
+  - id: AUD-FRAUD-RESIDUAL
+    # which status a risk finding takes is open in proposal 0013
+    status: Compliant
+    description: The same gap reaches order records. Warehouse checks caught nothing unusual.
+    risk:
+      reference-id: store-risks
+      entry-id: RSK-FRAUD-ORDER
+    residual:
+      treatment:
+        reference-id: store-risks
+        entry-id: MIT-FRAUD-ORDER
+      target-residual: Low
+      actual: Medium
+      rationale: >-
+        MFA is partly enforced, so the route is open for two accounts. Warehouse
+        checks are no control this policy selects, so they don't lower it.

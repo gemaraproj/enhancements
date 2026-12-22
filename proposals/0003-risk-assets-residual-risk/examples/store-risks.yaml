@@ -1,0 +1,325 @@
+metadata:
+  id: store-risks
+  type: RiskCatalog
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Risk register for an online store, with inherent ratings and treatments
+  author:
+    id: store-security
+    name: Store Security Team
+    type: Group
+  mapping-references:
+    - id: store-threats
+      title: Store Threat Catalog
+      version: "1.0.0"
+    - id: store-capabilities
+      title: Store Capability Catalog
+      version: "1.0.0"
+    - id: insurance-policy
+      title: Cyber insurance policy
+      version: "2026"
+
+title: Online Store Risk Register
+
+scope:
+  in:
+    - id: customer-buckets
+      resources:
+        uris: ["s3://store-prod-customers*"]
+      holds:
+        - reference-id: store-risks
+          entry-id: customer-records
+    - id: cdn-buckets
+      resources:
+        uris: ["s3://store-cdn-*"]
+      holds:
+        - reference-id: store-risks
+          entry-id: public-files
+    - id: invoicing-share
+      resources:
+        ids: ["invoicing-share-*"]
+      holds:
+        - reference-id: store-risks
+          entry-id: invoice-records
+    - id: orders-db
+      resources:
+        ids: ["orders-db-*"]
+        environments: [production]
+      holds:
+        - reference-id: store-risks
+          entry-id: order-records
+
+classifications:
+  - id: public
+    title: Public
+    description: Meant for anyone to read.
+  - id: internal
+    title: Internal
+    description: For staff. Disclosure is embarrassing but not damaging.
+  - id: restricted
+    title: Restricted
+    description: Business records such as invoices and bank details.
+  - id: personal
+    title: Personal data
+    description: Personal data about customers, covered by GDPR.
+  - id: sensitive-personal
+    title: Sensitive personal data
+    description: Special categories of personal data under GDPR Article 9.
+
+assets:
+  - id: customer-records
+    title: Customer records
+    description: Exports and documents about customers.
+    classification:
+      reference-id: store-risks
+      entry-id: personal
+    owner:
+      responsible: [privacy-owner]
+      accountable: [privacy-owner]
+    impact:
+      confidentiality: High
+    capabilities:
+      - reference-id: store-capabilities
+        entries:
+          - entry-id: CAP-OBJECT-STORAGE
+          - entry-id: CAP-VPN
+          - entry-id: CAP-EMAIL
+  - id: public-files
+    title: Public files
+    description: Product images and downloads served to anyone.
+    classification:
+      reference-id: store-risks
+      entry-id: public
+    impact:
+      confidentiality: Low
+    capabilities:
+      - reference-id: store-capabilities
+        entries:
+          - entry-id: CAP-OBJECT-STORAGE
+  - id: invoice-records
+    title: Invoice records
+    description: Issued invoices, including the bank details customers pay to.
+    classification:
+      reference-id: store-risks
+      entry-id: restricted
+    owner:
+      responsible: [fraud-owner]
+      accountable: [fraud-owner]
+    impact:
+      confidentiality: High
+      integrity: Critical
+    capabilities:
+      - reference-id: store-capabilities
+        entries:
+          - entry-id: CAP-VPN
+          - entry-id: CAP-EMAIL
+  - id: order-records
+    title: Order records
+    description: Orders that warehouse staff pick and ship.
+    classification:
+      reference-id: store-risks
+      entry-id: internal
+    impact:
+      confidentiality: Medium
+      integrity: High
+    capabilities:
+      - reference-id: store-capabilities
+        entries:
+          - entry-id: CAP-VPN
+
+groups:
+  - id: data-protection
+    title: Data protection
+    description: Disclosure of data the store holds.
+    appetite: Minimal
+  - id: fraud
+    title: Fraud
+    description: Changes to records that move money or goods to the wrong place.
+    appetite: Low
+
+stakeholders:
+  parties:
+    - id: dpo
+      name: Data Protection Officer
+      type: Human
+    - id: finance
+      name: Finance
+      type: Group
+    - id: insurer
+      name: Cyber insurer
+      type: Group
+  roles:
+    - id: privacy-owner
+      title: Privacy risk owner
+    - id: fraud-owner
+      title: Fraud risk owner
+  assignments:
+    - role-id: privacy-owner
+      party-ids: [dpo]
+    - role-id: fraud-owner
+      party-ids: [finance]
+
+risks:
+  - id: RSK-PII-EXTRACT
+    title: Customer personal data extracted
+    description: Customer records leave the store's control, copied out by an intruder or sent to the wrong person.
+    group:
+      reference-id: store-risks
+      entry-id: data-protection
+    harm: Confidentiality
+    assets:
+      - reference-id: store-risks
+        entry-id: customer-records
+    impact: High
+    likelihood: Likely
+    risk-rating: Critical
+    method: Store 4x4 risk matrix
+    rationale: >-
+      Inherent risk, before any control. About 400,000 customer records. Stolen VPN
+      credentials are common, nothing stops records leaving by email, and an
+      intruder copying records would go unnoticed for weeks. Once copied, the
+      records cannot be recalled, and GDPR Articles 33 and 34 would require
+      notifying the authority and the customers.
+    owner:
+      responsible: [privacy-owner]
+      accountable: [privacy-owner]
+    threats:
+      - reference-id: store-threats
+        entries:
+          - entry-id: TH-NETWORK-ACCESS
+          - entry-id: TH-MISDIRECTED
+  - id: RSK-OBJECT-READ
+    title: Object storage read by an unauthorized party
+    description: A bucket that allows public reads exposes whatever it holds.
+    group:
+      reference-id: store-risks
+      entry-id: data-protection
+    harm: Confidentiality
+    assets:
+      - reference-id: store-risks
+        entry-id: customer-records
+      - reference-id: store-risks
+        entry-id: public-files
+    impact: High
+    likelihood: Possible
+    risk-rating: High
+    rationale: >-
+      Rated for customer records, the worse of the two assets. A public customer
+      bucket is found by scanners within hours.
+    owner:
+      responsible: [privacy-owner]
+      accountable: [privacy-owner]
+    threats:
+      - reference-id: store-threats
+        entries:
+          - entry-id: TH-BUCKET-EXPOSED
+  - id: RSK-FALSE-INVOICE
+    title: False invoice created
+    description: An attacker issues real-looking invoices that send payment to their own bank account.
+    group:
+      reference-id: store-risks
+      entry-id: fraud
+    harm: Integrity
+    assets:
+      - reference-id: store-risks
+        entry-id: invoice-records
+    impact: Critical
+    likelihood: Possible
+    risk-rating: Critical
+    rationale: >-
+      Customers pay a false invoice before anyone notices. Some money can be
+      recovered through the bank, most cannot.
+    owner:
+      responsible: [fraud-owner]
+      accountable: [fraud-owner]
+    threats:
+      - reference-id: store-threats
+        entries:
+          - entry-id: TH-NETWORK-ACCESS
+  - id: RSK-FIN-EXTRACT
+    title: Financial data extracted
+    description: Someone with unauthorized access copies invoices and bank details.
+    group:
+      reference-id: store-risks
+      entry-id: data-protection
+    harm: Confidentiality
+    assets:
+      - reference-id: store-risks
+        entry-id: invoice-records
+    impact: High
+    likelihood: Possible
+    risk-rating: High
+    rationale: The same VPN route reaches the invoicing file share.
+    owner:
+      responsible: [fraud-owner]
+      accountable: [fraud-owner]
+    threats:
+      - reference-id: store-threats
+        entries:
+          - entry-id: TH-NETWORK-ACCESS
+  - id: RSK-FRAUD-ORDER
+    title: Fraudulent orders placed
+    description: An attacker creates or changes orders so goods ship to them.
+    group:
+      reference-id: store-risks
+      entry-id: fraud
+    harm: Integrity
+    assets:
+      - reference-id: store-risks
+        entry-id: order-records
+    impact: High
+    likelihood: Possible
+    risk-rating: High
+    rationale: >-
+      Inherent risk: with no check, a changed order ships before anyone looks at
+      it. The warehouse staff's check of unusual orders is a control, so it counts
+      only where a policy selects it.
+    owner:
+      responsible: [fraud-owner]
+      accountable: [fraud-owner]
+    threats:
+      - reference-id: store-threats
+        entries:
+          - entry-id: TH-NETWORK-ACCESS
+
+treatments:
+  mitigated:
+    - id: MIT-PII-WEB
+      risk: RSK-PII-EXTRACT
+      description: Close the VPN and patching routes into the customer buckets.
+    - id: MIT-OBJECT-CUSTOMERS
+      risk: RSK-OBJECT-READ
+      description: Keep customer buckets closed to public reads.
+    - id: MIT-FRAUD-ORDER
+      risk: RSK-FRAUD-ORDER
+    - id: MIT-FALSE-INVOICE
+      risk: RSK-FALSE-INVOICE
+      description: Confirm every bank detail change before an invoice uses it.
+    - id: MIT-FIN-EXTRACT
+      risk: RSK-FIN-EXTRACT
+  accepted:
+    - id: ACC-LOW-CVSS
+      target-id: MIT-PII-WEB
+      risk: RSK-PII-EXTRACT
+      justification: >-
+        Vulnerabilities below CVSS 7.0 may ship and be patched in the next
+        monthly release, so a release is not held for them.
+      authority: [privacy-owner]
+      criteria:
+        - id: below-high
+          description: The vulnerability's CVSS base score is below 7.0.
+          parameter: cvss-base-score
+          max: 6.9
+      review:
+        frequency: monthly
+        next-review: "2027-01-05T00:00:00Z"
+  shared:
+    - id: SHR-FALSE-INVOICE
+      risk: RSK-FALSE-INVOICE
+      party: insurer
+      agreement:
+        reference-id: insurance-policy
+        remarks: Social engineering fraud cover up to EUR 250,000.
+      justification: >-
+        Losses above what the callback stops are insured. The fraud owner stays
+        accountable for the risk.
