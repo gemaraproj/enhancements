@@ -1198,7 +1198,7 @@ new EvaluationLog field is optional, so adding it is a minor change. The result 
 document `Not Applicable` without changing its shape, and they match how go-gemara and Privateer use
 it today.
 
-This proposal is the Policy part of the correction that
+This proposal is the Policy part of the change that
 [enhancements#3](https://github.com/gemaraproj/enhancements/issues/3) plans for the `RiskCatalog`,
 the `Policy` and the `AuditLog`. It lands in phase 1 of that plan (enhancements#3, Landing in
 phases), in one release with the risk register and enhancements#3's Policy parts, so that each
