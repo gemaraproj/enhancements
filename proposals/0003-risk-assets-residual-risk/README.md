@@ -64,11 +64,10 @@ phase.
 
 ## Overview
 
-This proposal corrects the risk part of the Gemara model, in three artifacts: the
-`RiskCatalog`, the `Policy` and the `AuditLog`. Nothing recorded what is at risk, so a
-risk attached to no asset; a risk had one `severity`, with the impact and likelihood
-behind it unrecorded; a policy's treatments didn't say which controls carry them or
-who accepted what is left; and nothing recorded residual risk. The rest of the model
+Gemara can say that a risk exists and that a policy treats it. It can't say what is
+at risk, how the severity was reached, which controls carry a treatment, who accepted
+what is left, or what residual risk remains. This proposal fills those gaps in three
+artifacts: the `RiskCatalog`, the `Policy` and the `AuditLog`. The rest of the model
 keeps its shape. Where the change reaches another artifact, it is a small consequence
 of the change to these three, listed in [Landing in phases](#landing-in-phases):
 
@@ -78,7 +77,7 @@ of the change to these three, listed in [Landing in phases](#landing-in-phases):
 - the `EvaluationLog`'s record of the selection it applied;
 - the shared finding core, which carries `degree` instead of `severity`.
 
-In the corrected model, the risk register rates each risk's inherent risk, before any
+With these changes, the risk register rates each risk's inherent risk, before any
 control, and records the treatment decided for it. A `Policy` version selects every
 control for its scope, and its scope assets carry the applicability levels that bind
 it. The same version states the target residual its controls leave, accepted by the
@@ -3141,7 +3140,7 @@ of its own, so it is never the `treatment`. An earlier draft put the field on
 
 ### Landing in phases
 
-The correction is limited to three artifacts, the `RiskCatalog`, the `Policy` and the
+The change is limited to three artifacts, the `RiskCatalog`, the `Policy` and the
 `AuditLog`, and it lands in two phases: the risk register and the Policy together, then
 the audit. The rest of the model keeps its shape. Where a phase touches another
 artifact, the change there is a small consequence of the change to the phase's own
@@ -3156,7 +3155,7 @@ artifacts:
 The three proposals, this one, 0008
 ([enhancements#8](https://github.com/gemaraproj/enhancements/issues/8)) and 0013
 ([enhancements#13](https://github.com/gemaraproj/enhancements/issues/13)), plan the
-whole change so that the corrected model goes into the schema in a few planned
+whole change so that it goes into the schema in a few planned
 releases, not as many small breaking edits. Each phase is one coherent schema release,
 with its own migration note and its own fixtures. This is a plan for reviewers to weigh
 in on: it sets the order of the work, not a commitment to its dates or to the exact
@@ -4018,7 +4017,7 @@ Settled:
   scope asset, and a reviewer checks it against the classification. Open question 13
   now asks how to link the register's categorization to a catalog's rigor levels.
   Classifications, baseline impact, raise-never-lower and the high-water mark stay.
-- 2026-12-22: Made review-ready. Added an Overview, framed as a correction to the
+- 2026-12-22: Made review-ready. Added an Overview, framed as filling gaps in the
   `RiskCatalog`, `Policy` and `AuditLog`, and a plan for landing the change with 0008 and
   0013 in two phases: the register and the `Policy` together, then the audit. Trimmed
   the open questions from 56 to 30: questions that depend on another are listed under
