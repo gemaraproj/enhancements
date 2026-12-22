@@ -56,10 +56,82 @@ The proposal is one change in three stages:
 | Assessment, treatment and residual risk | [UC5–UC9](#uc5-rate-the-inherent-risk-for-my-scope) | 3 | Assets and classification; proposal 0008 (requirements, and the `#ControlJustification` whose `mitigates` is the only link from a control to the treatment it carries) |
 | Findings, weaknesses and risk-adjusted severity | [UC10–UC14](#uc10-settle-disagreeing-logs) | 5 to 7 | Assets and classification, and assessment and treatment; gemaraproj/gemara#626, issue #485; proposal 0013 (AuditLog) |
 
-The three stages move through the proposal process together. Assets and
-classification can be built as soon as the proposal is accepted; assessment and
-treatment wait for proposal 0008's justification, and findings and severity for the
-pull requests they build on.
+The three stages move through the proposal process together. The schema lands in
+two phases: the register and the `Policy` together, then the audit
+([Landing in phases](#landing-in-phases)). The first two stages land as phase 1, and
+the third stage's actual residual (UC14) as phase 2. UC10, UC11 and UC13 are in no
+phase.
+
+## Overview
+
+This proposal corrects the risk part of the Gemara model, in three artifacts: the
+`RiskCatalog`, the `Policy` and the `AuditLog`. Nothing recorded what is at risk, so a
+risk attached to no asset; a risk had one `severity`, with the impact and likelihood
+behind it unrecorded; a policy's treatments didn't say which controls carry them or
+who accepted what is left; and nothing recorded residual risk. The rest of the model
+keeps its shape. Where the change reaches another artifact, it is a small consequence
+of the change to these three, listed in [Landing in phases](#landing-in-phases):
+
+- where control and guidance catalogs declare applicability groups;
+- `applicability` removed from `#Vector` and `#MappingTarget`;
+- the pointer shapes, such as `entry-id` in `#MultiEntryMapping`;
+- the `EvaluationLog`'s record of the selection it applied;
+- the shared finding core, which carries `degree` instead of `severity`.
+
+In the corrected model, the risk register rates each risk's inherent risk, before any
+control, and records the treatment decided for it. A `Policy` version selects every
+control for its scope, and its scope assets carry the applicability levels that bind
+it. The same version states the target residual its controls leave, accepted by the
+risk owner. An audit of that version records the actual residual for one target
+against each target residual, with the evaluation and enforcement logs (Layers 5 and
+6) as evidence. References run one way, from register to audit, and an audit's control
+results never change a register rating.
+
+```
+RiskCatalog (risk register)
+  assets assessed, inherent ratings, treatments: mitigate, accept, share, avoid
+        │  cited at a version
+        ▼
+Policy vN
+  scope assets and the levels that bind them
+  requirements: every control; each one that carries a mitigation names it
+  residuals: target residual per treatment, who accepted it and when
+        │  selection recorded in the logs
+        ▼
+EvaluationLog, EnforcementLog (Layers 5 and 6)
+  results and findings per resource
+        │  evidence
+        ▼
+AuditLog of Policy vN, one per target
+  verifications, findings (degree, weight), actual residual per target residual
+```
+
+The [Data flow](#data-flow) shows the whole chain, including the inputs to the risk
+assessment.
+
+Reader's guide:
+
+| To see | Read |
+|---|---|
+| What was wrong | [Motivation](#motivation) |
+| The rules that hold throughout | [Principles](#principles) |
+| Inherent, target and actual residual | [Terms](#terms) |
+| Asset classes and classification | [UC1 to UC4](#uc1-classify-once) and [the store's risk register](#example-the-stores-risk-register) |
+| Ratings, treatments and target residuals | [UC5 to UC9](#uc5-rate-the-inherent-risk-for-my-scope) and [the store's register and policies](#example-the-stores-register-and-policies) |
+| Findings and the actual residual | [UC10 to UC14](#uc10-settle-disagreeing-logs) and [the evaluation, enforcement and audit example](#example-evaluation-enforcement-and-audit) |
+| Rules that span files | [What tools work out](#what-tools-work-out) |
+| The schema | [Design Details](#design-details) |
+| How the change is released | [Landing in phases](#landing-in-phases) |
+| What is undecided | [Open questions](#open-questions) |
+
+Two other proposals hold their parts of the change. Proposal 0008
+([enhancements#8](https://github.com/gemaraproj/enhancements/issues/8)) defines the
+`Policy`'s requirement set, the justifications that tie a control to a guideline or a
+register treatment (`implements`, `mitigates`, `accepts`), applicability levels, `extends` and the
+pointer shapes. Proposal 0013
+([enhancements#13](https://github.com/gemaraproj/enhancements/issues/13)) defines the
+`AuditLog`: verifications, findings, observations, the opinion and the actual residual's
+type.
 
 ## Motivation
 
@@ -140,7 +212,7 @@ capabilities alone.
 - New conflict-resolution strategies, or an exception model. A planned acceptance is
   not an exception: the register records it, and a policy that excludes a control for
   it names it in the exclusion's `accepts` ([UC7](#uc7-accept-within-limits)). An exception (`Waived`,
-  gemaraproj/gemara#626) is out of scope. Proposal 0008, open question 20, asks what
+  gemaraproj/gemara#626) is out of scope. Proposal 0008, open question 16, asks what
   remains for an inherited requirement.
 - Dashboards or other triage interfaces.
 
@@ -178,7 +250,7 @@ These come up throughout the proposal. They are stated once here.
    assessment itself was wrong, such as a missed threat, an unassessed asset or
    misapplied criteria, prompts a reassessment in a new register version. Treatment
    decisions are the risk owner's and can change in any register version, including
-   after an audit. Whether that version may cite the audit is open (open question 8).
+   after an audit. Whether that version may cite the audit is open (open question 5).
 6. **Tool rules are documented, not enforced.** Anything that needs more than one
    artifact (threat derivation, rule matching, severity, weaknesses) is described as
    behavior for tools, so two tools reading the same files get the same answer. The
@@ -225,7 +297,7 @@ Obligations (laws, contracts) ─┴─► Policy ◄─────────
                                                        │
                                      next Policy version (controls, residuals)
                                      next register version: treatment, if the owner revisits it
-                                       (whether it may cite the audit is open question 8)
+                                       (whether it may cite the audit is open question 5)
 
 register ratings change only through a new assessment; never from an audit's control results
 ```
@@ -251,7 +323,7 @@ nothing to change in them. An audit that finds the assessment wrong prompts a ne
 assessment, and only that changes them. The risk owner may revisit a treatment after
 an audit, in a new register version.
 Nothing points backwards within one release; whether a later register version may
-cite the audit behind a treatment change is open (open question 8). The register is
+cite the audit behind a treatment change is open (open question 5). The register is
 optional: a policy with no risks behind it, such as one
 measuring the OSPS Baseline, is still valid.
 
@@ -281,7 +353,7 @@ No finding carries a severity, audit or enforcement; the level of risk lives on
 `#Risk`. A finding states how far a control fell short (its degree), and an audit
 finding copies the requirement's weight from the policy (proposals 0008 and 0013).
 Ranking findings by weight and degree is a tool view. Where a risk-adjusted severity
-is recorded is open (open question 54).
+is recorded is open (open question 29).
 
 Register ratings are of inherent risk: no control is counted, including ones already
 running, such as a VPN with passwords or staff who check unusual orders. The policy
@@ -301,7 +373,7 @@ for the reduction. Two things follow:
 - Control results in an audit never change a register's ratings; they feed the next
   policy. An audit that finds the assessment itself was wrong, such as a missed
   threat, an unassessed asset or misapplied criteria, prompts a reassessment in a new
-  register version. Whether that version cites the audit is open question 8.
+  register version. Whether that version cites the audit is open question 5.
   Treatment decisions are separate: the risk owner can revisit one at any time,
   including after an audit, as a new register version.
 
@@ -414,7 +486,7 @@ mark is the highest criticality, per kind of harm, across the asset classes in a
 policy's scope, and a tool computes it from the scope's assets. It plays the role of
 FIPS 199's system categorization without modelling a system: Gemara has no system
 structure, only resources that scope selectors label. What it is checked against is
-open (open question 25). Levels are defined by the organization, so a
+open (open question 9). Levels are defined by the organization, so a
 scheme can follow FIPS 199, FINOS Common Cloud Controls or an internal standard. TLP
 is only about who may see something, so it can supply only a confidentiality
 baseline.
@@ -431,7 +503,7 @@ as 0008 requires, so a classification does not name applicability groups.
 
 The register doesn't say which level a classification calls for. The policy author
 puts the level on the scope asset, and a reviewer checks it against the class's
-classification. How to link the two is open (open question 13).
+classification. How to link the two is open (open question 9).
 
 ### UC2: Share a scenario
 
@@ -568,7 +640,7 @@ asset classes in scope ──► capabilities in play ──► threats in play 
 The register rates the risks and decides their treatment, and the policy's controls
 carry the mitigations ([UC6](#uc6-mitigate-a-risk-and-set-a-target)). Likelihood is
 the one input the catalogs can't give, because it depends on how exposed the
-capability is in the assessed scope (open question 19).
+capability is in the assessed scope (open question 13).
 
 Candidates are a **check, not the selection**. The policy's requirement set still
 selects catalogs and entries, and stays the record of what was chosen, like a
@@ -586,7 +658,7 @@ product with no public capability never brings those threats into play.
 A policy with **no `RiskCatalog`**, such as one measuring OpenSSF best practices,
 has no asset classes to start from, so it has no scope assets and none of these
 steps apply. It still selects and weights requirements. Whether it may then select
-a level that no asset carries is open question 16.
+a level that no asset carries is open question 11.
 
 ### Example: the store's risk register
 
@@ -1004,7 +1076,7 @@ scope knows adjust it:
   FAIR use exposure for the level of risk itself.
 
 Whether `scale` and `reach` stay as fields or move into `rationale` is open (open
-question 42).
+question 26).
 
 **Likelihood** depends on how reachable the capability is and how common the vector
 is. The register records the **inherent risk** for its scope: no control is counted,
@@ -1022,14 +1094,14 @@ other control, a detective control counts in the target residual of the policy t
 selects it, not in the register's rating. Neither ISO 31000 nor NIST SP 800-30 rates
 detectability separately; detection bears on likelihood or impact. This departs from
 gemaraproj/gemara#636, which asks for FMEA-style detectability as a third rating;
-open question 28 leaves room for it.
+open question 18 leaves room for it.
 
 Impact and level of risk sit on separate scales (`#Impact` and `#Severity`), as ISO
 Guide 73 and NIST SP 800-30 keep consequence apart from risk. An organization's
 **risk criteria**, recorded in the `RiskCatalog`, give the levels numeric values, the
 matrix that combines them, and mappings from outside scores such as CVSS. A risk's
 `method` could then point at them, and a tool could check the rating, once open
-question 39 is settled.
+question 24 is settled.
 
 ### UC6: Mitigate a risk and set a target
 
@@ -1054,7 +1126,7 @@ counts toward the child's target residual only when the child ties it to the
 treatment with its own `mitigates` (proposal 0008, Extending a Policy). That covers
 controls within one chain of policies. A
 provider's or common control, run outside the policy's `extends` chain, is a
-different case, and whether a policy can count one is open (open question 40).
+different case, and whether a policy can count one is open (open question 25).
 
 The policy states the **target residual** its controls leave, in `residuals`: one
 entry per register treatment it cites, naming the treatment. The register's
@@ -1067,7 +1139,7 @@ approve the treatment plan and accept the residual risk. Each residual records w
 accepted it, `accepted-by`, a role in the policy's stakeholders, and when,
 `accepted`. Both are required. A tool checks that the role's holder is the risk's
 accountable owner in the register. Stakeholder ids are local to each file, so how a
-tool knows the two are the same person is open (open question 45); the example
+tool knows the two are the same person is open (open question 28); the example
 matches them by party id. The policy author proposes the residual; the owner's
 acceptance is what makes it the target. The register still names no policy, so
 references keep running one way.
@@ -1075,12 +1147,12 @@ references keep running one way.
 A risk may have several treatments, as the prototype allows: a mitigation, an
 acceptance of what it leaves, and a share of the losses. Residual risk is what
 remains after all of them (ISO Guide 73). How a tool picks one target for a risk
-from several treatments or policies is open (open question 38): the residual on the
+from several treatments or policies is open (open question 23): the residual on the
 last treatment in the chain, or the highest residual. An acceptance that names a
 mitigation in `target-id` refines that mitigation's residual, and the policy's
 residual for it shouldn't be lower than the mitigation's. Whether one register
 should allow several treatment kinds for one risk is open
-(open question 1).
+(open question 23, combined treatments).
 
 Residual risk is recorded twice, with evidence in between:
 
@@ -1334,7 +1406,7 @@ requirements:
     - reference-id: store-controls
       applicability: [tlp-red]
     # the controls each mitigation relies on; one item per mitigation, because a
-    # justification names one treatment (proposal 0008, open question 13)
+    # justification names one treatment (proposal 0008, open question 10)
     - reference-id: store-controls
       entries:
         - entry-id: CTL-VPN-MFA
@@ -1478,7 +1550,7 @@ What it shows:
   third items name each control with a justification whose `mitigates` names the
   register mitigation it carries. `CTL-VPN-MFA` serves two mitigations, so it is named
   twice, once per item, because a justification names one treatment. That is a
-  workaround, not the intended shape: proposal 0008, open question 13, asks whether
+  workaround, not the intended shape: proposal 0008, open question 10, asks whether
   one requirement can carry two reasons.
 - **Rating in the register (UC5).** `RSK-PII-EXTRACT` is Critical in the register:
   400,000 records, rated before any control. The policy's residual for
@@ -1492,14 +1564,14 @@ What it shows:
   residual relies on MFA alone.
 - **Residuals (UC6, UC7).** One residual per register treatment the policy cites.
   The policy's target for `RSK-PII-EXTRACT` is Medium under either rule in open
-  question 38: the acceptance is the last treatment in the chain, and Medium is the
+  question 23: the acceptance is the last treatment in the chain, and Medium is the
   higher of its two residuals. Both are within
   the data protection category's `max-severity` of Medium, which a tool derives.
 - **Accepted by the owner (UC6).** Each residual names the role that accepted it and
   the date. `privacy-owner` is held by `dpo`, the party the register assigns to the
   accountable owner of `RSK-PII-EXTRACT` and `RSK-OBJECT-READ`; `fraud-owner` is held
   by `finance`, which owns `RSK-FRAUD-ORDER`. The example relies on both files
-  declaring the same party ids (open question 45).
+  declaring the same party ids (open question 28).
 - **A plan names a criterion (UC7).** `AP-PATCH` measures `cvss-base-score` and names
   the register's `below-high` in `criteria`. The register names no policy.
 - **Two evaluators (UC10).** The VPN plan names a config scan and a required
@@ -1637,12 +1709,12 @@ adherence:
 
 - A bucket of cat photos is an asset class classified `public` or `internal`. A
   failed public-access check on it sorts low with no special rule, as long as its
-  class has a risk of its own or the policy scopes it out (open question 12).
+  class has a risk of its own or the policy scopes it out (open question 8).
 - Customer data emailed to the wrong colleague and the same data in a public bucket
   share a classification and baseline. They differ in reach: rated as a risk of its
   own, the email has `audience: Internal` and `containment: Contained`, and a lower
   severity. Whether it must be reported to the authority turns on exactly those
-  facts. Whether `reach` stays a field is open question 42.
+  facts. Whether `reach` stays a field is open question 26.
 
 ### UC10: Settle disagreeing logs
 
@@ -1660,7 +1732,7 @@ Conflict-resolution strategies on the assessment plan, once proposed and not ado
 would let the `Policy` say in advance which result wins, with a method rank: the
 highest-ranked method, agreement among required methods, the most recent, or a
 person. Missing evidence resolves to "Needs Review", never to a pass. The strategy
-needs a home (open question 52).
+needs a home (open question 29).
 gemaraproj/gemara#485 has each log name its method, which the rank-based strategies
 need.
 
@@ -1706,7 +1778,7 @@ For a finding on a resource, against a control, under a policy:
    has none, keep them all: a VPN gateway is rated by everything it reaches.
 4. The **risk bound** is the highest inherent severity left. The register's rating
    counts no control, so a failed control returns a risk to at most that rating,
-   never above it. Unrated risks among them are open question 55.
+   never above it. Unrated risks among them are open question 29 (unrated risks in the bound).
 5. If an **acceptance covers** the finding, the finding stays open, cites it, and the
    policy's residual for the acceptance replaces the bound. An acceptance covers it
    only when:
@@ -1718,7 +1790,7 @@ For a finding on a resource, against a control, under a policy:
      must pass; its failure is never accepted.
 
    Whether an acceptance also narrows to some of the register's assets is open
-   (open question 37).
+   (open question 8).
 6. The **risk-adjusted severity** is the bound, or the lower of the bound and the
    base severity when there is one. A minor flaw on a critical asset is still minor.
 7. If no rated risk is left after step 3, or the run had no policy at all, there is
@@ -1730,8 +1802,8 @@ acceptance it came from, so anyone can retrace it. A finding that touches severa
 risks counts once, at its highest severity.
 
 Taking the lower of the two is a default. Some vulnerability programs raise a
-low-scored flaw on a critical asset instead; open question 50 asks whether that
-should be part of an organization's risk criteria. CVSS environmental metrics do the
+low-scored flaw on a critical asset instead; open question 29 (combining base severity
+and risk) asks whether that should be part of an organization's risk criteria. CVSS environmental metrics do the
 same job for vulnerabilities alone.
 
 ### UC12: See weaknesses before anything fails
@@ -1774,8 +1846,8 @@ no CWE.
 "Needs Review" results aren't findings. Most are evidence gaps, such as a missing
 permission or a collector that didn't run, and fixing one permission often clears
 many of them. They are grouped by cause and sent to whoever can fix the cause, not
-counted as failures. Today the cause is only in free text; open question 49 asks for
-reason codes.
+counted as failures. Today the cause is only in free text; open question 29 (evidence
+gap causes) asks for reason codes.
 
 ### UC14: Record the actual residual of a Policy version
 
@@ -1812,7 +1884,7 @@ in gemaraproj/gemara#626. An audit finding about a control states how far the co
 fell short (its degree) and copies the requirement's weight from the audited policy
 (proposals 0008 and 0013); there is no band. Ranking findings by weight and degree is
 a tool view. An enforcement finding uses `degree` too. Where UC11's risk-adjusted
-severity is recorded is open (open question 54).
+severity is recorded is open (open question 29).
 
 The actual residual of vN feeds the next version of the policy, vN+1: its controls,
 its plans and the residual the owner accepts. Control results in an audit never
@@ -1822,7 +1894,7 @@ one that finds a missed threat, an unassessed asset or misapplied criteria promp
 reassessment, and the ratings change only through that new assessment. Treatment
 decisions are separate. The risk owner can revisit a treatment at any time, including
 after an audit, in a new register version. Whether that version may cite the audit is
-open (open question 8).
+open (open question 5).
 
 ### Example: evaluation, enforcement and audit
 
@@ -2048,7 +2120,7 @@ actions:
         - id: FIND-STOREFRONT-CVE
           description: One open vulnerability with CVSS 6.5 in a storefront dependency.
           base-severity: Medium
-          # risk-adjusted severity Medium (UC11); where it is recorded is open question 54
+          # risk-adjusted severity Medium (UC11); where it is recorded is open question 29
           disposition: Open
           control:
             reference-id: store-controls
@@ -2078,7 +2150,7 @@ actions:
       findings:
         - id: FIND-VPN-MFA
           description: Two legacy service accounts log in without MFA.
-          # risk-adjusted severity Critical (UC11); where it is recorded is open question 54
+          # risk-adjusted severity Critical (UC11); where it is recorded is open question 29
           disposition: Open
           control:
             reference-id: store-controls
@@ -2119,7 +2191,7 @@ The logs record them all; the excerpts show only the findings this example needs
 control on a route with no asset class, such as the VPN gateway, is judged in the
 audit of each target it reaches, so `AUD-VPN-MFA` appears in both; whether such a
 control can be planned once is open
-question 40.
+question 25.
 
 <details>
 <summary>Audit findings (YAML)</summary>
@@ -2196,7 +2268,7 @@ findings:
 
 The customer data target is Medium, not Low: the acceptance refines the mitigation,
 and Medium is the target under either rule [UC6](#uc6-mitigate-a-risk-and-set-a-target) weighs for one target per risk
-(open question 38). The
+(open question 23). The
 residual's `treatment` names the register's acceptance, as the policy's residual
 does. The actual is High:
 for at least 30 days two service accounts could reach customer buckets with a
@@ -2227,7 +2299,7 @@ descriptions, with a reference implementation in the SDKs.
 | A treatment a policy cites exists and is the right kind: a residual names a mitigation or an acceptance, a justification's `mitigates` a mitigation, and an exclusion's `accepts` an acceptance | UC5–UC9 | `Policy`, `RiskCatalog` |
 | No in-scope asset carries an asset class that an avoided risk harms | UC5–UC9 | `RiskCatalog` |
 | A residual is within tolerance: its severity is at most its risk category's `max-severity` | UC5–UC9 | `Policy`, `RiskCatalog` |
-| A residual's `accepted-by` role is held by the register risk's accountable owner; how a tool matches the holder across files is open (open question 45) | UC5–UC9 | `Policy`, `RiskCatalog` |
+| A residual's `accepted-by` role is held by the register risk's accountable owner; how a tool matches the holder across files is open (open question 28) | UC5–UC9 | `Policy`, `RiskCatalog` |
 | Aliases in different files are matched by the referenced artifact's `metadata.id` and `version`, not by the alias string | UC5–UC9 | `Policy`, `RiskCatalog` |
 | An audit's target falls within its policy's scope | UC10–UC14 | `AuditLog`, `Policy` |
 | Coverage: for each target the audited policy version governs, and each target residual it states whose risk names an asset class the target is an instance of, an actual residual on a finding, or the pair reported unassessed. Governed targets are the resources the policy's scope selectors match and no `scope.out` exclusion matches, learned from an inventory or from the targets of evaluation and enforcement logs | UC10–UC14 | `AuditLog`s, `Policy`, inventory or logs |
@@ -2661,7 +2733,7 @@ records the criteria; applying them is the method's job.
 - The **high-water mark** is the highest criticality per kind of harm across the
   asset classes in the policy's scope, in the role of the system categorization of
   FIPS 199 §3 and FIPS 200 §2. A tool computes it; what it is checked against is open
-  (open question 25). The criteria sit in the register that declares the
+  (open question 9). The criteria sit in the register that declares the
   classifications, and a child register inherits them with the rest of the context
   ([UC1](#uc1-classify-once) and [UC2](#uc2-share-a-scenario)).
 
@@ -2730,7 +2802,7 @@ of assessments, in the register or in the policy.
 - A risk can be listed unrated (identified, not yet analysed), and the register can
   record a treatment for a risk it hasn't rated.
 - Today a risk rated differently for part of its asset classes is two risks, or a
-  second register with its own scope (open question 12).
+  second register with its own scope (open question 8).
 
 ### Treatment and acceptance (`riskcatalog.cue`)
 
@@ -2869,7 +2941,7 @@ of assessments, in the register or in the policy.
 
 - The treatment types move from the `Policy`'s `risks` to the register. A
   treatment's `risk` is a local risk id. A mitigation and an acceptance carry no
-  residual. The prototype also drops an acceptance's `scope` (open question 37).
+  residual. The prototype also drops an acceptance's `scope` (open question 8).
 - Treatment ids are unique across the four lists, because a policy names a treatment
   by id alone.
 - A register that `extends` another inherits no risks or treatments, so a treatment
@@ -2968,9 +3040,9 @@ of assessments, in the register or in the policy.
 }
 ```
 
-- The `Policy` loses `risks`. `#ResidualRisk` and `within-tolerance` are removed: a
-  residual is within tolerance when its severity is at most its risk category's
-  `max-severity`, a tool rule.
+- The `Policy` loses `risks`. A residual records no `within-tolerance`: it is within
+  tolerance when its severity is at most its risk category's `max-severity`, a tool
+  rule.
 - A mitigation lists no controls. The policy control selections whose justification
   `mitigates` names it are its controls (proposal 0008), so the link is recorded once.
 - Each residual names a register treatment. No register points back, and a plan
@@ -2983,7 +3055,7 @@ of assessments, in the register or in the policy.
   policy inherits its parent's requirement set (proposal 0008). An inherited control
   counts toward the child's residual only when the child ties it to the treatment
   with its own `mitigates`. Provider and common controls outside the chain are open
-  question 40.
+  question 25.
 - A criterion holds against the parameter values recorded on a finding. That the
   criterion exists and that its `parameter` matches one of the plan's parameters are
   tool rules.
@@ -2999,13 +3071,13 @@ risk-adjusted severity (UC11).
 
 These sit on the `#AssessmentFinding` from gemaraproj/gemara#626. `resolution` uses a
 `#ConflictResolution` that was proposed and not adopted; it stays in the sketch until
-UC10 has another basis (open question 52).
+UC10 has another basis (open question 29).
 
 ```cue
 #AssessmentFinding: {
 	// ...fields from #626: #Finding, id, control, log...
 	// #Finding carries degree and no severity, as proposal 0013 changes it; where
-	// the risk-adjusted severity is recorded is open (open question 54)
+	// the risk-adjusted severity is recorded is open (open question 29)
 
 	// base-severity is the finding's severity with no context, such as a scanner's
 	// CVSS base score mapped onto #Severity
@@ -3046,15 +3118,16 @@ UC10 has another basis (open question 52).
 - **Use `degree`, not `severity`.** gemaraproj/gemara#626 currently requires
   `severity` on every enforcement finding. Proposal 0013 removes it from the shared
   core and adds `degree`, and an enforcement finding uses that. The level of risk
-  lives on `#Risk`. Where the risk-adjusted severity goes is open question 54.
+  lives on `#Risk`. Where the risk-adjusted severity goes is open question 29.
 - `base-severity` is optional because most control failures have no score. Keeping
   it next to the risk-adjusted severity shows how much came from the flaw and how
-  much from what is at stake. Whether it stays is part of open question 54.
+  much from what is at stake. Whether it stays is part of open question 29.
 - A finding that cites an acceptance stays `Open`: a planned acceptance, not an
   exception (`Waived`), which stays #626's.
 - `weaknesses` is optional because most failures have no CWE. A failed finding is a
   weakness either way.
-- Where settling happens is still open (open question 46). Recording it on the finding
+- Where settling happens is still open (open question 29, where validated findings
+  live). Recording it on the finding
   leaves the same trail wherever it happens.
 
 ### Actual residual (`auditlog.cue`, in proposal 0013)
@@ -3066,7 +3139,91 @@ that residual was the target. A share has no residual
 of its own, so it is never the `treatment`. An earlier draft put the field on
 `#AuditResult`.
 
+### Landing in phases
+
+The correction is limited to three artifacts, the `RiskCatalog`, the `Policy` and the
+`AuditLog`, and it lands in two phases: the risk register and the Policy together, then
+the audit. The rest of the model keeps its shape. Where a phase touches another
+artifact, the change there is a small consequence of the change to the phase's own
+artifacts:
+
+- where control and guidance catalogs declare applicability groups;
+- `applicability` removed from `#Vector` and `#MappingTarget`;
+- the pointer shapes, such as `entry-id` in `#MultiEntryMapping`;
+- the `EvaluationLog`'s record of the selection it applied;
+- the shared finding core, which carries `degree` instead of `severity`.
+
+The three proposals, this one, 0008
+([enhancements#8](https://github.com/gemaraproj/enhancements/issues/8)) and 0013
+([enhancements#13](https://github.com/gemaraproj/enhancements/issues/13)), plan the
+whole change so that the corrected model goes into the schema in a few planned
+releases, not as many small breaking edits. Each phase is one coherent schema release,
+with its own migration note and its own fixtures. This is a plan for reviewers to weigh
+in on: it sets the order of the work, not a commitment to its dates or to the exact
+contents of each release.
+
+The register and the Policy ship together because they have to change at the same
+moment for each treatment to have one home. Treatments move into the `RiskCatalog` in
+the same release that removes the Policy's `risks` and brings in 0008's `mitigates`,
+`accepts` and `residuals`. No release has a treatment in two places, or a Policy with
+no link to its risks.
+
+| Phase | What lands | Proposal | Breaking changes | Migration | What a tool can do after |
+|---|---|---|---|---|---|
+| 1. Risk register and Policy | Register: asset classes, classifications and dimensions; the register's `scope` as assets; inherent ratings, all or nothing, with `consequence` for the narrative and `group` as a reference; risk criteria; treatments (mitigated, accepted, shared, avoided) with authority, criteria and review; `extends` as context only, one parent. Policy: `requirements` in place of `imports`, with guidance selections that state a `binding` and control selections whose justifications name `implements`, `mitigates` or `accepts`; `scope` as assets with resource selectors; `extends`; `residuals` with `accepted-by` and `accepted`; plans that name the criteria they measure; `risks` removed. As consequences of the Policy change: where catalogs declare applicability groups, `applicability` removed from `#Vector` and `#MappingTarget`, the cross-artifact pointer shapes (`entry-id` in `#MultiEntryMapping`, a constraint's `target-id` renamed `entry-id`, and a plan's `requirement-id` replaced by `reference-id` and `entry-id`), the EvaluationLog's record of the selection it applied, and the fallback asset class on a resource | 0003 and 0008 | Register: `impact` becomes a rating and its prose moves to `consequence`; a set rating needs `impact`, `likelihood`, `severity` and `rationale`; `group` becomes an `#EntryMapping`; `extends` names one parent; an accepted risk requires `justification` and `authority`. Policy: `imports` becomes `requirements`; `risks` is removed; scope dimensions give way to assets; an imported Policy moves to `extends`; a constraint's `target-id` becomes `entry-id`, and a plan's `requirement-id` becomes `reference-id` and `entry-id`. Elsewhere: `#Vector` and `#MappingTarget` lose `applicability` | Move each risk's prose to `consequence`; re-rate each risk as inherent, or drop `severity` and list it unrated; add the register's own id to `group`. Move each Policy `risks.mitigated` and `risks.accepted` entry into its register's `treatments`, keeping its id and an acceptance's `target-id`; give each accepted risk a `justification` and an `authority`. In the Policy, add `mitigates` to the control selections that carry each mitigation, name an acceptance in the `accepts` of any exclusion that relies on it, and write a `residuals` entry for each treatment the Policy carries, with who accepted it and when. The rest as in 0008's Schema Compatibility | Work out a risk's threats and baseline impact; check that an asset class never lowers its classification's baseline; report a child that redeclares a parent id, or an avoided risk whose asset class is in scope; list the controls behind each mitigation; check that a cited treatment exists and is the right kind; check a residual against tolerance and its accepter against the risk owner; find candidate controls, gaps and the scope's high-water mark; give each resource its asset class; read a log against the Policy's selection |
+| 2. Audit | `AuditLog` `policy`, verifications, findings with degree and weight, observations, the opinion, and `#ActualResidual` with `target-residual` for each target residual; `criteria` and `results` removed. As a consequence of the audit change: the shared finding core from gemaraproj/gemara#626 carries `degree` instead of `severity`, so enforcement findings use it too | 0013, with this proposal's actual residual (UC14) | `criteria`, `results`, `#AuditResult` and `#ResultType` are removed; `opinion`, `policy`, `objectives` and `verifications` are required | As in 0013's Schema Compatibility: the first `Policy` in `criteria` becomes `policy`, each governed requirement gets a verification, Gap and Finding results become findings with a degree, and Observation and Strength results become observations | Compare the actual residual with the target for each target; report a governed target or a target residual with no audit as unassessed; check that an audit's target is in the Policy's scope; roll per-target audits up to a Policy version; rank findings by weight and degree |
+
+Phase 1 also touches stable schemas: metadata, collections, inline mappings, control
+catalogs, entities and the `EvaluationLog`. There it adds optional fields, adds a rule
+that exactly one of a new field and an old one is set, loosens a requirement, or
+deprecates a field, which v2 removes. Everything else either phase changes is
+experimental.
+
+Order and dependencies:
+
+- **Phase 1 depends on nothing open** outside this proposal and 0008. It can ship
+  once both are `implementable`, before 0013 is. 0008 widens gemaraproj/gemara#641,
+  so phase 1 covers it. Open work that adds guidance applicability to the Policy
+  overlaps phase 1; how it relates is 0008's open question 2.
+- **Phase 2 depends on phase 1**, since an audit names one Policy version and its
+  actual residuals name that version's target residuals. It also needs 0013 to be
+  `implementable`, and gemaraproj/gemara#626 and gemaraproj/gemara#506 to merge
+  (0013's Schema Compatibility).
+
+Building and reviewing in parts:
+
+- Phase 1 is one release, but it can still be built and reviewed in parts: the register
+  changes first, since the Policy's references name register treatments and asset
+  classes, and the parts of 0008 that name nothing in the register, such as guidance
+  selections, `extends` and the pointer shapes, alongside them. Work on the register can
+  start once this proposal is `implementable`. The parts merge to a branch and release
+  together.
+- 0013's verifications, findings and observations can be built while phase 1 is, once
+  #626 and #506 merge. The releases still go in order.
+
+Between releases:
+
+- Until phase 2, an `AuditLog` keeps `criteria` and `results`, and a target residual
+  has no actual residual to compare against. Phase 1 changes the `AuditLog` only
+  through `#MultiEntryMapping`, which its results' `criteria-reference` uses.
+
+Each phase ships with its fixtures. Phase 1 takes the register, policy and evaluation
+log fixtures in the [Test Plan](#test-plan) and their negative cases, with 0008's;
+phase 2 the fixtures in 0013's Test Plan. The tool rules for a phase are documented
+with it.
+
+Not in any phase:
+
+- The validated findings on the `EnforcementLog` (UC10, UC11 and UC13, with
+  `base-severity`, `sources` and `resolution`) wait on gemaraproj/gemara#626 and on
+  open question 29, which recommends moving them to a later proposal. UC12 needs no
+  schema change; its rules run once phase 1 lands.
+- Removing the fields phase 1 deprecates in the stable schemas, such as
+  `metadata.applicability-groups`, waits for v2.
+
 ### Schema Compatibility
+
+[Landing in phases](#landing-in-phases) groups the changes below into two releases.
 
 Most changes are new optional fields or new definitions used by one. Three change
 existing `#Risk` fields, and moving treatment to the register changes the `Policy`:
@@ -3086,17 +3243,17 @@ existing `#Risk` fields, and moving treatment to the register changes the `Polic
 - **Treatment moves to the register.** The `Policy` loses `risks`. Its `mitigated`
   and `accepted` entries, and a new `shared` and `avoided`, become the register's
   `treatments`, where each treatment's `risk` is the id of a risk in that register.
-  A treatment keeps its id. The target residual leaves the treatment and becomes an
-  entry in the `Policy`'s `residuals`, which names the treatment and records who
-  accepted it and when (`accepted-by` and `accepted`, both required);
-  `within-tolerance` is dropped. A Risk justification on a profile entry becomes a
-  control justification whose `mitigates` names the mitigation. An exclusion that
-  relies on an accepted risk names it in its justification's `accepts` instead
-  (proposal 0008): a planned acceptance, not an exception (`Waived`).
-- **An acceptance states why and who.** `justification` and `authority` are
-  required on an accepted risk. A criterion's `operator` and `value` become `min`,
-  `max` or `values`, and its `plan` is dropped: the plan names the criteria it
-  measures in `criteria`.
+  A treatment keeps its id, and an acceptance its `target-id`. `main` records no
+  residual and no link from a control to a risk, so a producer adds both: a
+  `residuals` entry in the `Policy` for each treatment it carries, with who accepted
+  it and when (`accepted-by` and `accepted`, both required), and `mitigates` on the
+  control selections that carry each mitigation (proposal 0008). An exclusion that
+  relies on an accepted risk names it in its justification's `accepts` (proposal
+  0008): a planned acceptance, not an exception (`Waived`).
+- **An acceptance states why and who.** `justification`, optional on `main`, and
+  `authority`, which is new, are required on an accepted risk. An acceptance may carry
+  criteria, each a bound (`min`, `max` or `values`), and the plan that measures one
+  names it in its `criteria`.
 - **References that can reach a parent are qualified.** An asset class's
   `classification`, and a risk's `asset-classes` and `group`, become `#EntryMapping`s
   that name their register, as a scope asset's `asset-class` already does. A
@@ -3110,10 +3267,10 @@ existing `#Risk` fields, and moving treatment to the register changes the `Polic
   its risks or treatments, and may not redeclare a parent's id. The prototype keeps a
   one-element list enforced by a check, because the JSON Schema generator cannot
   express a list limit; which shape is published is open
-  (open question 18).
+  (open question 12).
 - **An acceptance's `scope` (under discussion).** The prototype drops `scope` from an
   accepted risk, since the register is scoped. Whether it stays is open
-  (open question 37).
+  (open question 8).
 
 A reference that names the register's own id is checked in that file, whether or not
 it `extends` another. A reference into the parent, and the rule that a child
@@ -3122,8 +3279,9 @@ additions sit on fields proposal 0008 also reshapes; this proposal uses 0008's s
 (`requirements`, `extends`, `entry-id` addressing).
 
 `RiskCatalog` and `Policy` are experimental, so under the December 2026
-compatibility policy these changes can ship in a minor release. The one stable-schema
-change, `#Resource.asset-classes`, is an optional field. The [validated findings](#validated-findings-enforcementlogcue-after-gemaraprojgemara626)
+compatibility policy these changes can ship in a minor release. This proposal's one
+stable-schema change, `#Resource.asset-classes`, is an optional field; 0008's are listed
+in [Landing in phases](#landing-in-phases). The [validated findings](#validated-findings-enforcementlogcue-after-gemaraprojgemara626)
 changes add optional fields to definitions from gemaraproj/gemara#626 and follow its
 compatibility path. Proposal 0013 changes #626's shared finding core: `severity` is
 removed and `degree` added, and enforcement findings use `degree`.
@@ -3294,7 +3452,7 @@ stages, starting with Layer 3.
   It changes what existing files mean and mixes impact with level of risk.
 - **Detectability as a rating.** FMEA scores it separately; neither ISO 31000 nor
   NIST SP 800-30 rates it separately, and detection bears on likelihood or impact. A
-  second four-level scale beside likelihood would read backwards. Open question 28
+  second four-level scale beside likelihood would read backwards. Open question 18
   leaves room for it.
 - **Transferred and delegated risk.** An earlier version had both. ISO 31000 calls
   the treatment sharing, and no common standard defines delegated risk.
@@ -3312,7 +3470,7 @@ stages, starting with Layer 3.
 - **Severity from the risk alone, or the flaw alone.** The risk alone rates a minor
   misconfiguration on a critical asset as critical. The flaw alone rates a critical
   vulnerability on a public-files bucket the same as one on customer records. The
-  lower of the two gets both right; open question 50 leaves room for an organization's
+  lower of the two gets both right; open question 29 leaves room for an organization's
   own matrix.
 - **Fixed weights per control.** Common in triage tools, but the weights stand in for
   business impact without knowing what's at stake, so the same failure on two very
@@ -3345,7 +3503,7 @@ stages, starting with Layer 3.
 - A register rates and treats a risk once for its scope, so there are more
   registers: a service that rates or treats a risk differently needs its own
   register extending the shared one, or a split asset class (open
-  question 12).
+  question 8).
 - Moving treatment out of the `Policy` breaks every `Policy` with `risks`.
 - Inherent ratings ask the assessor to set aside controls that are already running,
   which departs from how ISO/IEC 27005 and NIST SP 800-30 analyse risk (see
@@ -3358,193 +3516,187 @@ stages, starting with Layer 3.
   category, and an asset class's classification, each name their register.
 - The findings use cases (UC10 to UC14) depend on gemaraproj/gemara#626 (unmerged) and issue #485, and its settling
   rule (UC10) has no basis since the conflict-resolution strategies it was built on
-  were proposed and not adopted (open question 52). As drafted, #626 requires
+  were proposed and not adopted (open question 29). As drafted, #626 requires
   `severity` on every enforcement finding; under proposal 0013 the core drops it and
   enforcement findings use `degree`.
 
 ## Open questions
 
+Questions that depend on another are listed under it. Points that are decided are
+collected in a short Settled list at the end of each group.
+
 ### Across the proposal
 
-1. **Combined treatments in one register.** A risk may carry more than one treatment
-   kind in one register: mitigated and shared, or mitigated with the remainder
-   accepted. ISO/IEC 27005 combines options this way, and the prototype allows it.
-   Should "one treatment decision per risk per register" mean one set of decisions,
-   as here, or one option? The answer feeds how a risk gets one target residual
-   (open question 38).
-2. **Settled: what `extends` means for treatment.** A child register inherits its
-   parent's context only: classifications, asset classes, risk categories and risk
-   criteria. It never inherits risks or treatments, so it treats only its own risks,
-   and a parent's treatment never applies in the child. A reference into the parent
-   is an `#EntryMapping`, and a child may not redeclare a parent's id.
-3. **A numeric tolerance.** Tolerance is ordinal, `max-severity` on the `#Severity`
+1. **A numeric tolerance.** Tolerance is ordinal, `max-severity` on the `#Severity`
    scale, and a quantitative score reaches it through `risk-criteria`
    `score-mappings`. Should a category also carry a numeric `max-score`?
-4. **Settled: what a re-rating takes from an audit.** No control result, only the
-   assessment's own inputs. Ratings are of inherent risk, so control results have
-   nothing to change in them; they feed the next policy. An audit that finds the
-   assessment wrong, such as a missed threat, an unassessed asset or misapplied
-   criteria, prompts a reassessment, and the new register version's ratings come
-   from that. Treatment decisions are not ratings: the risk owner can revisit them at
-   any time, including after an audit, in a new register version.
-5. **A policy pinned to an older register.** A policy references a register at a
+2. **A policy pinned to an older register.** A policy references a register at a
    version. When a later version changes a treatment the policy carries, such as
    turning a mitigation into an acceptance, what should a tool report, and does the
    policy's residual still stand?
-6. **An authorization decision.** A policy's residual now records the risk owner who
-   accepted it and when (ISO/IEC 27001:2022 6.1.3(f)). NIST SP 800-37 goes further:
-   an authorizing official decides, after the assessment, whether the system may
-   operate given its actual residual risk, with conditions and an expiry (task R-4),
-   and keeps that authorization current (task M-6). Nothing here records that.
-   Options: a later artifact that cites the register, the policy and the audits of
-   its governed targets, or a roll-up of them, at their versions and records the decision, conditions, role, date and expiry; a
-   section of the `AuditLog` owned by an authorizing role; or leave it to the tools
-   that run authorization. Recommended: a later artifact, proposed once the
-   `AuditLog` (proposal 0013) lands.
-7. **Review triggers.** Only an acceptance has a review, its `frequency` is free
-   text ("monthly", "every release", "P1Y"), and a risk has no review date. A tool
-   can't tell when a register or a policy is due for review, or work out the period
-   UC12's "no log this period" needs. Options: type `frequency` as an ISO 8601
-   duration or a short list of events, give `#Risk` a review, and document the
-   triggers as tool rules (for a register: a review date passed, threats gained,
-   risk criteria changed; for a policy: a newer register version, actual residual
-   above tolerance, a criterion breached); or add review dates to risks only.
-   Recommended: the first (ISO/IEC 27001:2022 8.2; NIST SP 800-37 M-1 to M-4; NIST
-   SP 800-137 §3).
-8. **A register version citing an audit.** After an audit, the risk owner may change
-   a treatment, such as accepting what a failing mitigation leaves, in a new register
+3. **An authorization decision.** A policy's residual now records the risk owner who
+   accepted it and when (ISO/IEC 27001:2022 6.1.3(f)). NIST SP 800-37 goes further: an
+   authorizing official decides, after the assessment, whether the system may operate
+   given its actual residual risk, with conditions and an expiry (task R-4), and keeps
+   that authorization current (task M-6). Nothing here records that. Options: a later
+   artifact that cites the register, the policy and the audits of its governed
+   targets, or a roll-up of them, at their versions and records the decision,
+   conditions, role, date and expiry; a section of the `AuditLog` owned by an
+   authorizing role; or leave it to the tools that run authorization. Recommended: a
+   later artifact, proposed once the `AuditLog` (proposal 0013) lands.
+4. **Review triggers.** Only an acceptance has a review, its `frequency` is free text
+   ("monthly", "every release", "P1Y"), and a risk has no review date. A tool can't
+   tell when a register or a policy is due for review, or work out the period UC12's
+   "no log this period" needs. Options: type `frequency` as an ISO 8601 duration or a
+   short list of events, give `#Risk` a review, and document the triggers as tool
+   rules (for a register: a review date passed, threats gained, risk criteria changed;
+   for a policy: a newer register version, actual residual above tolerance, a
+   criterion breached); or add review dates to risks only. Recommended: the first
+   (ISO/IEC 27001:2022 8.2; NIST SP 800-37 M-1 to M-4; NIST SP 800-137 §3).
+5. **A register version citing an audit.** After an audit, the risk owner may change a
+   treatment, such as accepting what a failing mitigation leaves, in a new register
    version. Should that version cite the audit that prompted it, for example in the
    treatment's justification or evidence? That edge points upstream, from a register
    to an audit that cites an older version of the same register. It forms no cycle,
    because versions are pinned, but it is the one reference that runs against the
-   flow. Options: allow it as evidence on a treatment; or keep the link in prose.
-   No recommendation yet. The prototype's stress test hit this with a rating, not a
+   flow. Options: allow it as evidence on a treatment; or keep the link in prose. No
+   recommendation yet. The prototype's stress test hit this with a rating, not a
    treatment: a register was reassessed on new exposure evidence and cited the audit
-   that surfaced it, which CUE accepts. Under settled open question 4 that is a
-   reassessment the audit prompted; whether it may cite the audit is this question.
-9. **Tier 2.** NIST SP 800-39 §2.2 manages risk at three tiers: organization,
-   mission and business process, and system. Registers here have two, an
-   organization register and scoped registers that extend it, and a register has one
-   parent. Should a mission or business process register sit between them, which
-   means a chain of `extends`, or is that tier out of scope? Options: allow a chain,
-   with each child inheriting its parent's context; or keep two tiers and leave
-   tier 2 to the organization register. No recommendation yet.
+   that surfaced it, which CUE accepts. Under the settled point below on what an audit
+   feeds back, that is a reassessment the audit prompted; whether it may cite the
+   audit is this question.
+6. **Tier 2.** NIST SP 800-39 §2.2 manages risk at three tiers: organization, mission
+   and business process, and system. Registers here have two, an organization register
+   and scoped registers that extend it, and a register has one parent. Should a
+   mission or business process register sit between them, which means a chain of
+   `extends`, or is that tier out of scope? Options: allow a chain, with each child
+   inheriting its parent's context; or keep two tiers and leave tier 2 to the
+   organization register. No recommendation yet.
+
+Settled:
+
+- **What `extends` means.** A child register inherits its parent's context only:
+  classifications, asset classes, risk categories and risk criteria. It never inherits
+  risks or treatments, so it treats only its own risks, and a parent's treatment never
+  applies in the child. A reference into the parent is an `#EntryMapping`, and a child
+  may not redeclare a parent's id (UC2). Only a tool can catch a redeclared id: each
+  file validates alone, and the pair breaks the rule.
+- **What an audit feeds back.** Register ratings are of inherent risk, before any
+  control. A policy version selects all the controls and states the target residual,
+  and an audit of that version records the actual residual. The actual residual feeds
+  the next policy version and never a register rating. An audit that finds the
+  assessment itself wrong, such as a missed threat, an unassessed asset or misapplied
+  criteria, prompts a reassessment, and ratings change only through that. The risk
+  owner can revisit a treatment at any time, including after an audit, in a new
+  register version; whether that version may cite the audit is open question 5. An
+  audit finding's `risk` names the risk the actual residual is about and informs no
+  rating; whether the residual repeats it as `assessed-risk` is proposal 0013's open
+  question 11.
 
 ### Assets and classification
 
-10. **Selector fields.** `uri`, `id` and `environment` are what every resource has
-    today. Platform tags or owners would make selectors more precise but need new fields
-    on `#Resource`.
-11. **Settled: what `extends` means for risks.** A child register inherits its
-    parent's context only: classifications, asset classes, risk categories and risk
-    criteria. It never inherits risks or treatments, a reference into the parent is
-    an `#EntryMapping`, and a child may not redeclare a parent's id (UC2). The
-    prototype's stress test confirms that only a tool can catch a redeclared id: each
-    file validates alone, and the pair breaks the rule.
-12. **How far a risk reaches within the scope.** A risk has no scope of its own. "Not
-    the warehouse" can only be said through asset classes. When two units hold the
-    same kind of data and only one is exposed, the register needs a split asset class,
-    which UC2 argues against, or one register per unit. The same holds across services
-    that share a risk: where one holds low-value data, its lower impact ends up in that
-    policy's residual rationale, not in a rating. UC11's motivating case, a
-    failed check on product images against one on customer records, depends on this:
-    it holds only when the two classes have separate risks or the low-value class is
-    scoped out. `RSK-OBJECT-READ` names both classes and is rated once, so a policy
-    that governs both would rate a failed check on either the same. Should the
-    proposal say that asset classes alone carry a risk's reach, or give `#Risk` a
-    narrowing scope? The prototype's stress test shows a sharper case: a parent
-    register and its child both scope the same asset, one under a mitigation and one
-    under an acceptance of a separate risk. Each register is consistent on its own,
-    and nothing says which applies to the asset.
-13. **Linking the register's categorization to a catalog's rigor levels.**
-    Applicability groups come in two kinds. Rigor levels, such as baselines,
-    TLP-style handling levels and maturity levels, follow from risk data. Kind groups,
-    such as a technology or product class, follow from facts about the asset. Today
-    the policy author asserts the rigor level on a scope asset, and a reviewer checks
-    it against the register's classification. Options: (a) an organization-authored
-    `MappingDocument` from a classification or impact level to a catalog's groups;
-    (b) a mapping in the register; (c) leave it to review. Recommended: (c) for now,
-    with (a) as the direction if automation needs it.
-14. **Whether `scope` is required when risks are rated.** A rating means little
+7. **Selector fields.** `uri`, `id` and `environment` are what every resource has
+   today. Platform tags or owners would make selectors more precise but need new
+   fields on `#Resource`.
+8. **How far a risk reaches within the scope.** A risk has no scope of its own. "Not
+   the warehouse" can only be said through asset classes. When two units hold the same
+   kind of data and only one is exposed, the register needs a split asset class, which
+   UC2 argues against, or one register per unit. The same holds across services that
+   share a risk: where one holds low-value data, its lower impact ends up in that
+   policy's residual rationale, not in a rating. UC11's motivating case, a failed
+   check on product images against one on customer records, depends on this: it holds
+   only when the two classes have separate risks or the low-value class is scoped out.
+   `RSK-OBJECT-READ` names both classes and is rated once, so a policy that governs
+   both would rate a failed check on either the same. Should the proposal say that
+   asset classes alone carry a risk's reach, or give `#Risk` a narrowing scope? The
+   prototype's stress test shows a sharper case: a parent register and its child both
+   scope the same asset, one under a mitigation and one under an acceptance of a
+   separate risk. Each register is consistent on its own, and nothing says which
+   applies to the asset.
+   - **An acceptance's own scope.** On `main`, an accepted risk has `scope`. The
+     prototype dropped it when treatments moved to the register, since the register is
+     scoped. Does an acceptance still need its own scope inside the register's, to
+     accept a risk for some assets and not others?
+9. **Linking the register's categorization to a catalog's rigor levels.**
+   Applicability groups come in two kinds. Rigor levels, such as baselines, TLP-style
+   handling levels and maturity levels, follow from risk data. Kind groups, such as a
+   technology or product class, follow from facts about the asset. Today the policy
+   author asserts the rigor level on a scope asset, and a reviewer checks it against
+   the register's classification. Options: (a) an organization-authored
+   `MappingDocument` from a classification or impact level to a catalog's groups; (b)
+   a mapping in the register; (c) leave it to review. Recommended: (c) for now, with
+   (a) as the direction if automation needs it.
+   - **A case that reopens ordering.** Proposal 0008 rejects computing membership from
+     an order of levels. If a link is added, is there a case where an "at least"
+     comparison, such as `tlp-red` meeting a call for `tlp-amber`, is needed and
+     listing every group that applies doesn't suffice? Options: listed groups only; or
+     an ordered list of groups in the control catalog that a comparison could use.
+     Recommended: listed groups only, until a case needs order.
+   - **What the high-water mark is checked against.** A tool computes the scope's
+     high-water mark, but nothing uses it. FIPS 200 §4 and NIST SP 800-53B select one
+     baseline for a system from its categorization. Options: a link from the mark to a
+     catalog's rigor levels, as above, and a tool checks the policy's selection
+     against the mark of its scope; or the high-water mark is reported only.
+     Recommended: report only, until a user needs a scope-wide check.
+   - **How a raised impact reaches selection.** If a link is added, one keyed on
+     classification never asks more of an asset class that raises one objective above
+     its level. Invoice records are `restricted`, but their class raises integrity to
+     Critical. Options: link from criticality per kind of harm as well as
+     classification; key the link on asset class; or accept that a raised objective is
+     answered by the risks and their mitigations, not by the level. Recommended: no
+     recommendation yet.
+10. **Whether `scope` is required when risks are rated.** A rating means little
     without saying what was rated. Requiring `scope` whenever `risks` are rated makes
     that explicit, but every existing register with risks would need one. The
     prototype requires it.
-15. **How an exclusion relates to in-scope assets.** An exclusion in `scope.out` names
-    no asset, and which assets it overlaps is left to a tool against the real
-    resources. So a level still counts as carried even when exclusions remove all of
-    an asset's resources. Should an exclusion name the assets it narrows, or should a
-    tool report an asset left with nothing?
-16. **A policy with no scope assets.** The check that a selected level is one some
-    asset carries applies only when the scope names assets. A policy with no assets,
-    such as one with no `RiskCatalog`, selects any level unchecked. It also has no
-    governed targets, so the audit-in-scope and coverage tool rules can't run for it.
-    Should a policy that selects a level be required to list assets?
-17. **Settled: one level per scale across assets.** A level any in-scope asset
-    carries binds every asset the policy governs, so a policy whose assets sit at
-    different levels, such as `tlp-amber` and `tlp-red`, splits into one policy per
-    level (proposal 0008, Membership). Whether a check enforces this is proposal 0008,
-    open question 21.
-18. **The published shape of a register's `extends`.** A register extends one parent,
+11. **When the level check runs.** The check that a selected level is one some scope
+    asset carries has two gaps:
+    - **How an exclusion relates to in-scope assets.** An exclusion in `scope.out`
+      names no asset, and which assets it overlaps is left to a tool against the real
+      resources. So a level still counts as carried even when exclusions remove all of
+      an asset's resources. Should an exclusion name the assets it narrows, or should
+      a tool report an asset left with nothing?
+    - **A policy with no scope assets.** The check that a selected level is one some
+      asset carries applies only when the scope names assets. A policy with no assets,
+      such as one with no `RiskCatalog`, selects any level unchecked. It also has no
+      governed targets, so the audit-in-scope and coverage tool rules can't run for
+      it. Should a policy that selects a level be required to list assets?
+12. **The published shape of a register's `extends`.** A register extends one parent,
     with the same single-mapping shape as a `Policy`'s `extends`. The prototype keeps
     the one-element list that `#Catalog` declares and enforces one parent with a
     check, because the JSON Schema generator cannot express a list limit. Should the
     published schema use the single mapping, which means `RiskCatalog` stops taking
     `extends` from `#Catalog` or `#Catalog`'s `extends` changes, or keep the list with
     the check until the generator supports it?
-19. **What the attack surface gives likelihood.** The attack surface is recorded only
+13. **What the attack surface gives likelihood.** The attack surface is recorded only
     as "an asset class relies on a capability". How exposed a capability is in the
-    assessed scope, and how capable and motivated the threat sources are, live only
-    in a risk's `rationale`, so a method has nothing structured to compute likelihood
-    from. Options: the register records an exposure level per capability in its
-    scope, as the output of attack-surface analysis; `#Risk` gains structured
-    likelihood factors that name threat and vector ids; or likelihood stays a
-    judgment, with `evidence` required when it is set. Recommended: an exposure level
-    per capability, the attack-surface input the data flow already draws (NIST SP
-    800-30 Tasks 2-1, 2-3 and 2-4).
-20. **Settled: the prototype's baseline rule.** An asset class's `baseline-impact`
-    raises its classification's and never lowers it. The prototype now enforces this
-    in CUE for the register's own classifications; against a parent's, it is a tool
-    rule.
-21. **Whether `harm` is required with a rating.** `harm` is optional, so a rated risk
+    assessed scope, and how capable and motivated the threat sources are, live only in
+    a risk's `rationale`, so a method has nothing structured to compute likelihood
+    from. Options: the register records an exposure level per capability in its scope,
+    as the output of attack-surface analysis; `#Risk` gains structured likelihood
+    factors that name threat and vector ids; or likelihood stays a judgment, with
+    `evidence` required when it is set. Recommended: an exposure level per capability,
+    the attack-surface input the data flow already draws (NIST SP 800-30 Tasks 2-1,
+    2-3 and 2-4).
+14. **Whether `harm` is required with a rating.** `harm` is optional, so a rated risk
     can name no kind of harm, and a tool can't work out its baseline impact. Options:
     require `harm` whenever a rating is set; or keep it optional and treat the
     baseline as unknown (principle 4). Recommended: require it with a rating.
-22. **Approving the categorization.** The classification of each asset class, and
-    the high-water mark a tool computes for a scope, are approved by nobody and
-    carry no date. NIST SP 800-37 C-3 has the categorization reviewed and approved.
-    Should the register record who approved its classifications and when, as a
-    policy's residual now does? Options: an approver role and date on the register's
-    classifications; or leave approval to the register's version history. No
-    recommendation yet.
-23. **Register scope and policy scope.** A register lists the assets it assessed and
-    a policy the assets it governs, and nothing says the two agree. A policy can
-    govern an asset no register assessed. Should a tool report a policy scope asset
-    that no cited register's scope covers (NIST SP 800-37 P-11, the authorization
-    boundary)? Options: a tool rule that reports it; or leave it to the policy
-    author. Recommended: the tool rule.
-24. **A case that reopens ordering.** Proposal 0008 rejects computing membership
-    from an order of levels. If a link from categorization to levels is added (open
-    question 13), is there a case where an "at least" comparison, such as `tlp-red`
-    meeting a call for `tlp-amber`, is needed and listing every group that applies
-    doesn't suffice? Options: listed groups only; or an ordered list of groups in the
-    control catalog that a comparison could use. Recommended: listed groups only,
-    until a case needs order.
-25. **What the high-water mark is checked against.** A tool computes the scope's
-    high-water mark, but nothing uses it. FIPS 200 §4 and NIST SP 800-53B select one
-    baseline for a system from its categorization. Options: a link from the mark to a
-    catalog's rigor levels (open question 13), and a tool checks the policy's
-    selection against the mark of its scope; or the high-water mark is reported only.
-    Recommended: report only, until a user needs a scope-wide check.
-26. **How a raised impact reaches selection.** If a link from categorization to
-    levels is added (open question 13), a link keyed on classification never asks
-    more of an asset class that raises one objective above its level. Invoice records
-    are `restricted`, but their class raises integrity to Critical. Options: link
-    from criticality per kind of harm as well as classification; key the link on
-    asset class; or accept that a raised objective is answered by the risks and their
-    mitigations, not by the level. Recommended: no recommendation yet.
-27. **A child register's own criteria and dimensions.** A child inherits its
-    parent's risk criteria. A class's `sensitivity` is a list of bare ids that would
-    have to reach the parent's classifications. Options: a child may not declare
+15. **Approving the categorization.** The classification of each asset class, and the
+    high-water mark a tool computes for a scope, are approved by nobody and carry no
+    date. NIST SP 800-37 C-3 has the categorization reviewed and approved. Should the
+    register record who approved its classifications and when, as a policy's residual
+    now does? Options: an approver role and date on the register's classifications; or
+    leave approval to the register's version history. No recommendation yet.
+16. **Register scope and policy scope.** A register lists the assets it assessed and a
+    policy the assets it governs, and nothing says the two agree. A policy can govern
+    an asset no register assessed. Should a tool report a policy scope asset that no
+    cited register's scope covers (NIST SP 800-37 P-11, the authorization boundary)?
+    Options: a tool rule that reports it; or leave it to the policy author.
+    Recommended: the tool rule.
+17. **A child register's own criteria and dimensions.** A child inherits its parent's
+    risk criteria. A class's `sensitivity` is a list of bare ids that would have to
+    reach the parent's classifications. Options: a child may not declare
     `risk-criteria`, and `sensitivity` is checked by a tool; or `sensitivity` becomes
     `#EntryMapping`s. Recommended: a child declares no `risk-criteria`.
 
@@ -3560,181 +3712,187 @@ Settled:
   in the `RiskCatalog` until a second user needs the same classes; then generic
   classes such as customer personal data can move to a shared catalog, with
   classification and criticality staying in each organization's `RiskCatalog`.
+- **One level per scale across assets.** A level any in-scope asset carries binds
+  every asset the policy governs, so a policy whose assets sit at different levels,
+  such as `tlp-amber` and `tlp-red`, splits into one policy per level (proposal 0008,
+  Membership). Whether a check enforces this is proposal 0008, open question 8.
+- **The baseline rule.** An asset class's `baseline-impact` raises its
+  classification's and never lowers it. CUE enforces this for the register's own
+  classifications; against a parent's, it is a tool rule.
 
 ### Assessment, treatment and residual risk
 
-28. **Organization-defined scales.** `#Impact` and `#Likelihood` are fixed four-level
+18. **Organization-defined scales.** `#Impact` and `#Likelihood` are fixed four-level
     enums, while classification levels are the organization's own. Risk criteria give
     the shared levels numeric values. Should the levels themselves be defined by the
     organization, and would that bring back a separate detection rating for those who
     want one? Today an organization that rates consequence × probability ×
     detectability still sets impact and likelihood, and puts detectability in
     `rationale`.
-29. **Aggregating residual risk.** Partly settled. A policy states residuals one
-    treatment at a time, and an audit records one actual residual per treatment for its
-    one target. Across one policy's governed targets, the aggregate is a tool roll-up of
-    the per-target actuals, and the schema records nothing for it. What remains: an
-    aggregate across policies or products, such as one weakness across many products,
-    and whether Gemara records it. Open question 38, one target per risk across
-    policies, is the first step.
-30. **Settled: what the rating counts.** Register ratings are of inherent risk, before
-    any control. A policy version selects all the controls and states the target
-    residual, and an audit of that version records the actual residual.
-31. **A mitigation no policy carries.** A mitigation lists no controls, so one that no
+19. **A mitigation no policy carries.** A mitigation lists no controls, so one that no
     policy's justification names has no controls behind it. The check spans files, so
     CUE can't make it. Should the tool rules include it?
-32. **A risk in more than one category.** A risk that is both a security and a
+20. **A risk in more than one category.** A risk that is both a security and a
     compliance risk has one `group` and is judged against one `max-severity`. Should a
     risk name more than one category, and if so, which tolerance judges it?
-33. **Settled: appetite and tolerance in the comments.** `appetite` states the
-    category's attitude only, and `max-severity` is the tolerance a residual is judged
-    against.
-34. **Residual checks and copies.** Within tolerance is a tool rule ([What tools work out](#what-tools-work-out)). A target
-    residual should also be at or below the register's inherent rating. An audit
-    finding copies two values from the policy, its residual's `target-residual` and its
-    `weight`, and the copies can drift. Options: keep the copies, since an audit is a
-    snapshot, and add tool rules that the target is at or below the inherent rating
-    and that each copy equals the policy's value; or drop the copies and derive them.
-    Recommended: keep the copies, with the tool rules.
-35. **Where a measured criterion value is recorded.** A plan names the criterion it
+21. **Residual checks and copies.** Within tolerance is a tool rule ([What tools work
+    out](#what-tools-work-out)). A target residual should also be at or below the
+    register's inherent rating. An audit finding copies two values from the policy,
+    its residual's `target-residual` and its `weight`, and the copies can drift.
+    Options: keep the copies, since an audit is a snapshot, and add tool rules that
+    the target is at or below the inherent rating and that each copy equals the
+    policy's value; or drop the copies and derive them. Recommended: keep the copies,
+    with the tool rules.
+22. **Where a measured criterion value is recorded.** A plan names the criterion it
     measures, and its parameter carries a value. The finding that a criterion was
-    checked against records the value in `parameters` ([Validated findings](#validated-findings-enforcementlogcue-after-gemaraprojgemara626)), but an assessment log
-    has no structured field for it. And a criterion that no plan names is never
-    measured. Should a tool report it? `#Parameter.value` also means two things, a
-    threshold a criterion compares against and a score the plan recorded. Options:
-    drop `value`, since the criterion holds the threshold and the finding the
-    measurement; or split it into two fields. Recommended: drop it.
-36. **Criterion ids across the register.** A plan names a criterion by the register's
-    id and the criterion's id. The prototype makes criterion ids unique across the whole
-    register, not within one acceptance, so the pair is unambiguous. Should it?
-37. **An acceptance's own scope.** On `main`, an accepted risk has `scope`. The
-    prototype dropped it when treatments moved to the register, since the register is
-    scoped. Does an acceptance still need its own scope inside the register's, to
-    accept a risk for some assets and not others?
-38. **One target residual per risk.** A residual is stated per policy and per
+    checked against records the value in `parameters` ([Validated
+    findings](#validated-findings-enforcementlogcue-after-gemaraprojgemara626)), but
+    an assessment log has no structured field for it. And a criterion that no plan
+    names is never measured. Should a tool report it? `#Parameter.value` also means
+    two things, a threshold a criterion compares against and a score the plan
+    recorded. Options: drop `value`, since the criterion holds the threshold and the
+    finding the measurement; or split it into two fields. Recommended: drop it.
+    - **Criterion ids across the register.** A plan names a criterion by the
+      register's id and the criterion's id. The prototype makes criterion ids unique
+      across the whole register, not within one acceptance, so the pair is
+      unambiguous. Should it?
+23. **One target residual per risk.** A residual is stated per policy and per
     treatment. UC6 leaves open whether the target for a risk is the residual on the
-    last treatment in its chain, the prototype folds an acceptance's residual into
-    its mitigation's, and several policies can carry one mitigation, each with its
-    own residual. So within tolerance per risk, and the audit's comparison, have no
-    single input. Options: a tool rule that a risk's target is the highest residual
-    over all its treatments across the policies citing that register version, the
-    worst case, in line with principle 4; `#PolicyResidual` names the risk and lists
-    the treatments it counts; or keep the chain rule and make the prototype follow
-    it. Recommended: the highest-residual tool rule (ISO Guide 73 3.8.1.6; NIST SP
-    800-37 R-2).
-39. **A rating a tool can recompute.** `method` is free text, `risk-criteria` has
-    no id, and a rating has no date or assessor. The store register rates against a
+    last treatment in its chain, the prototype folds an acceptance's residual into its
+    mitigation's, and several policies can carry one mitigation, each with its own
+    residual. So within tolerance per risk, and the audit's comparison, have no single
+    input. Options: a tool rule that a risk's target is the highest residual over all
+    its treatments across the policies citing that register version, the worst case,
+    in line with principle 4; `#PolicyResidual` names the risk and lists the
+    treatments it counts; or keep the chain rule and make the prototype follow it.
+    Recommended: the highest-residual tool rule (ISO Guide 73 3.8.1.6; NIST SP 800-37
+    R-2).
+    - **Combined treatments in one register.** A risk may carry more than one
+      treatment kind in one register: mitigated and shared, or mitigated with the
+      remainder accepted. ISO/IEC 27005 combines options this way, and the prototype
+      allows it. Should "one treatment decision per risk per register" mean one set of
+      decisions, as here, or one option? The answer feeds the question above.
+    - **Aggregating residual risk.** A policy states residuals one treatment at a
+      time, and an audit records one actual residual per treatment for its one target.
+      Across one policy's governed targets, the aggregate is a tool roll-up of the
+      per-target actuals, and the schema records nothing for it. What remains: an
+      aggregate across policies or products, such as one weakness across many
+      products, and whether Gemara records it. The question above, one target per risk
+      across policies, is the first step.
+24. **A rating a tool can recompute.** `method` is free text, `risk-criteria` has no
+    id, and a rating has no date or assessor. The store register rates against a
     "Store 4x4 risk matrix" it doesn't declare. A tool can't tell a rating computed
     from the matrix from one set by hand, or know when it was made. Options: `method`
-    becomes an `#EntryMapping` to an identified criteria set, `#Risk` gains
-    `assessed: {date, by}` with a role, and a tool reports a severity the matrix
-    doesn't give; don't store `severity` when a matrix is cited, and derive it; or
-    document only. Recommended: the first (ISO/IEC 27001:2022 6.1.2(b); NIST SP 800-30
-    Task 2-6).
-40. **Provider and common controls.** A policy holds its own controls and those it
-    inherits through `extends`, which is settled: a child policy inherits its
-    parent's requirement set, and an inherited control counts once the child ties it
-    to a treatment with its own `mitigates`. A control run outside that chain is not.
-    A platform team's MFA serving ten systems can carry their mitigations only if the
-    platform's policy cites all ten registers, which inverts ownership, or each
-    system selects and plans the control again. A share records a financial transfer,
-    not "the provider's controls carry this". Options: document the consumer pattern
-    as a tool rule, where the consumer's policy selects the provider's control with
-    `mitigates` and its plan or evidence cites the provider's evaluation log or
-    audit; add `provided-by` on a control selection, naming the provider's policy; or
-    defer. Recommended: the tool rule, tested on the example (NIST SP 800-37 P-5 and
-    S-3; NIST SP 800-53 Rev. 5, control implementation approaches; NIST SP
-    800-161r1). The prototype implements inherited controls and nothing for provider
-    or common ones, so this is still undecided.
-41. **Settled: an exclusion justified by an acceptance.** An excluded control's
-    justification names the register acceptance it relies on in `accepts`, and
-    `mitigates` names mitigations only (proposal 0008). That is tailoring down (NIST
-    SP 800-53B): a planned acceptance, not an exception (`Waived`). Exceptions are out
-    of scope.
-42. **Rating fields no computation reads.** `scale` and `reach` are recorded beside
+    becomes an `#EntryMapping` to an identified criteria set, `#Risk` gains `assessed:
+    {date, by}` with a role, and a tool reports a severity the matrix doesn't give;
+    don't store `severity` when a matrix is cited, and derive it; or document only.
+    Recommended: the first (ISO/IEC 27001:2022 6.1.2(b); NIST SP 800-30 Task 2-6).
+25. **Provider and common controls.** A policy holds its own controls and those it
+    inherits through `extends`, which is settled: a child policy inherits its parent's
+    requirement set, and an inherited control counts once the child ties it to a
+    treatment with its own `mitigates`. A control run outside that chain is not. A
+    platform team's MFA serving ten systems can carry their mitigations only if the
+    platform's policy cites all ten registers, which inverts ownership, or each system
+    selects and plans the control again. A share records a financial transfer, not
+    "the provider's controls carry this". Options: document the consumer pattern as a
+    tool rule, where the consumer's policy selects the provider's control with
+    `mitigates` and its plan or evidence cites the provider's evaluation log or audit;
+    add `provided-by` on a control selection, naming the provider's policy; or defer.
+    Recommended: the tool rule, tested on the example (NIST SP 800-37 P-5 and S-3;
+    NIST SP 800-53 Rev. 5, control implementation approaches; NIST SP 800-161r1). The
+    prototype implements inherited controls and nothing for provider or common ones,
+    so this is still undecided.
+26. **Rating fields no computation reads.** `scale` and `reach` are recorded beside
     `impact` but feed no rule, and `impact` is rated on its own. `#Risk.rank` on
     `main` is in the same position. Options: drop them and keep the facts in
     `rationale`; or keep them as structured context for methods to read. Recommended:
     drop them.
-43. **Implementation status.** A requirement set with justifications reads like a
+27. **Implementation status.** A requirement set with justifications reads like a
     statement of applicability, but it doesn't say whether each selected control is
     implemented or planned, which ISO/IEC 27001:2022 6.1.3(d) asks for. Should a
     control selection carry an implementation status, or is that the audit's to say?
     Options: an optional status, implemented or planned, on a control selection; or
     leave status to evaluation and audit. No recommendation yet.
-44. **Organization-wide acceptance rules.** Acceptance criteria are written per
-    acceptance. An organization's rule for who may accept what, such as "a system
-    owner may accept Medium, only the CISO High", has no place, so a tool can't
-    check that an `authority` or a residual's `accepted-by` was entitled to accept
-    it. Should the risk criteria carry such rules (ISO/IEC 27005:2022 6.4.2;
-    ISO/IEC 27001:2022 6.1.2(a))? Options: acceptance rules in the risk criteria,
-    mapping a severity to the roles that may accept it, checked by a tool; or leave
-    them to the organization's process. No recommendation yet.
-45. **Who holds a role, across files.** A residual's `accepted-by` is a role in the
-    policy, and the tool rule checks that its holder is the register risk's
-    accountable owner. Roles and parties are local to each file, so the rule has no
-    shared identity to compare. The example works only because both files declare
-    parties with the same ids. Options: a shared stakeholder artifact that policy and
-    register both cite; `accepted-by` as an `#EntryMapping` to the register's owner
-    role; or matching party ids, documented as a tool rule. Matching ids alone also
-    lets a role shared by an owner and a non-owner pass. Recommended: no
-    recommendation yet. In the prototype's stress test, all three policies citing a
-    shared register fail the rule: in one, the accepter's role is held by someone
-    other than the risk owner, and in the other two the risk has no owner at all.
-    CUE accepts every file.
+28. **Checking who accepted.** Two gaps stop a tool from checking that the right
+    person accepted a risk or a residual:
+    - **Who holds a role, across files.** A residual's `accepted-by` is a role in the
+      policy, and the tool rule checks that its holder is the register risk's
+      accountable owner. Roles and parties are local to each file, so the rule has no
+      shared identity to compare. The example works only because both files declare
+      parties with the same ids. Options: a shared stakeholder artifact that policy
+      and register both cite; `accepted-by` as an `#EntryMapping` to the register's
+      owner role; or matching party ids, documented as a tool rule. Matching ids alone
+      also lets a role shared by an owner and a non-owner pass. Recommended: no
+      recommendation yet. In the prototype's stress test, all three policies citing a
+      shared register fail the rule: in one, the accepter's role is held by someone
+      other than the risk owner, and in the other two the risk has no owner at all.
+      CUE accepts every file.
+    - **Organization-wide acceptance rules.** Acceptance criteria are written per
+      acceptance. An organization's rule for who may accept what, such as "a system
+      owner may accept Medium, only the CISO High", has no place, so a tool can't
+      check that an `authority` or a residual's `accepted-by` was entitled to accept
+      it. Should the risk criteria carry such rules (ISO/IEC 27005:2022 6.4.2; ISO/IEC
+      27001:2022 6.1.2(a))? Options: acceptance rules in the risk criteria, mapping a
+      severity to the roles that may accept it, checked by a tool; or leave them to
+      the organization's process. No recommendation yet.
+
+Settled:
+
+- **Appetite and tolerance in the comments.** `appetite` states the category's
+  attitude only, and `max-severity` is the tolerance a residual is judged against.
+- **An exclusion justified by an acceptance.** An excluded control's justification
+  names the register acceptance it relies on in `accepts`, and `mitigates` names
+  mitigations only (proposal 0008). That is tailoring down (NIST SP 800-53B): a
+  planned acceptance, not an exception (`Waived`). Exceptions are out of scope.
 
 ### Findings, weaknesses and severity
 
-46. **Where validated findings live.** In the `EnforcementLog`, as sketched, or in a
-    separate artifact that enforcement and audit both read. gemaraproj/gemara#170
-    described aggregation as its own step.
-47. **The name of `assessment`.** `#AssessmentFinding.assessment` now names a register
-    risk, though there is no assessment entry any more. Should it be renamed `risk`?
-48. **Per-control reliance.** Every failed control on a treatment is bounded by the
-    same inherent severity. A treatment that says how much it relies on each control
-    would rank a failed primary control above a secondary one. The requirement set's
-    weights (proposal 0008) may serve, if enforcement reads them too.
-49. **Evidence gap causes.** Grouping "Needs Review" by cause needs a cause. A short
-    list of reason codes on `#AssessmentLog` would make it reliable.
-50. **Combining base severity and risk.** The rule takes the lower of the two. Should
-    an organization be able to set its own combination, such as a matrix that raises a
-    low-scored flaw on a critical asset, as part of its risk criteria?
-51. **Settled: plan priority and weight.** There is no plan priority. A requirement's
-    weight says how much it matters, and ranking findings is a tool view.
-52. **Which of UC10 to UC14 this proposal keeps.** UC12 needs no schema change and UC14 uses the
-    `AuditLog` from proposal 0013. The others have no foundation yet: UC10's
-    strategies and method rank were to come from gemaraproj/gemara#482, which was
-    closed; UC11's result has no field to go in (open question 54); UC13's reason codes
-    don't exist (open question 49); and all three sit on gemaraproj/gemara#626
-    (unmerged) and issue #485. Options: keep UC12 and UC14 here and move UC10, UC11 and
-    UC13, with `base-severity`, `sources` and `resolution`, to a later proposal once
-    #626 lands; keep them all and add a field for the risk-adjusted severity; or keep
-    them as tool views only. Recommended: keep UC12 and UC14, move the rest.
-53. **Settled: what an audit feeds back.** The actual residual feeds the next policy
-    version and never a register rating. Ratings are inherent, so control results
-    change nothing in them. An audit that finds the assessment itself wrong prompts a
-    reassessment, and the ratings change only through that. The risk owner may still
-    revisit a treatment after an audit, in a new register version; whether it may cite
-    the audit is open (open question 8). The
-    finding's `risk` names the risk the actual residual is about; it informs no
-    rating. Whether the residual repeats it as `assessed-risk` is proposal 0013's
-    open question 11.
-54. **Where the risk-adjusted severity is recorded.** Proposal 0013 removes `severity`
-    from the shared finding core, and an enforcement finding uses `degree`. UC11 still
-    works out a risk-adjusted severity, and `base-severity` is a severity on the
-    finding too. Should UC11's result be recorded on the enforcement finding under
-    another name, left to tools that sort findings, or expressed through `degree`?
-    And does `base-severity` stay?
-55. **Unrated risks in the bound.** A risk can be listed unrated. If a failed control
-    treats one rated risk (Medium) and one unrated risk, the bound is Medium, but the
-    unrated risk might be worse. Under principle 4 the bound is partial. Should the
-    finding say so, and how?
-56. **An outside plan of action.** Treatment plans and POA&Ms are a non-goal, and
+29. **Which of UC10 to UC14 this proposal keeps.** UC12 needs no schema change and
+    UC14 uses the `AuditLog` from proposal 0013. The others have no foundation yet:
+    UC10's strategies and method rank were to come from gemaraproj/gemara#482, which
+    was closed; UC11's result has no field to go in, and UC13's reason codes don't
+    exist (both below); and all three sit on gemaraproj/gemara#626 (unmerged) and
+    issue #485. Options: keep UC12 and UC14 here and move UC10, UC11 and UC13, with
+    `base-severity`, `sources` and `resolution`, to a later proposal once #626 lands;
+    keep them all and add a field for the risk-adjusted severity; or keep them as tool
+    views only. Recommended: keep UC12 and UC14, move the rest. The questions below
+    are about UC10, UC11 and UC13, and move with them if they move.
+    - **Where validated findings live.** In the `EnforcementLog`, as sketched, or in a
+      separate artifact that enforcement and audit both read. gemaraproj/gemara#170
+      described aggregation as its own step.
+    - **The name of `assessment`.** `#AssessmentFinding.assessment` now names a
+      register risk, though there is no assessment entry any more. Should it be
+      renamed `risk`?
+    - **Per-control reliance.** Every failed control on a treatment is bounded by the
+      same inherent severity. A treatment that says how much it relies on each control
+      would rank a failed primary control above a secondary one. The requirement set's
+      weights (proposal 0008) may serve, if enforcement reads them too.
+    - **Evidence gap causes.** Grouping "Needs Review" by cause needs a cause. A short
+      list of reason codes on `#AssessmentLog` would make it reliable.
+    - **Combining base severity and risk.** The rule takes the lower of the two.
+      Should an organization be able to set its own combination, such as a matrix that
+      raises a low-scored flaw on a critical asset, as part of its risk criteria?
+    - **Where the risk-adjusted severity is recorded.** Proposal 0013 removes
+      `severity` from the shared finding core, and an enforcement finding uses
+      `degree`. UC11 still works out a risk-adjusted severity, and `base-severity` is
+      a severity on the finding too. Should UC11's result be recorded on the
+      enforcement finding under another name, left to tools that sort findings, or
+      expressed through `degree`? And does `base-severity` stay?
+    - **Unrated risks in the bound.** A risk can be listed unrated. If a failed
+      control treats one rated risk (Medium) and one unrated risk, the bound is
+      Medium, but the unrated risk might be worse. Under principle 4 the bound is
+      partial. Should the finding say so, and how?
+30. **An outside plan of action.** Treatment plans and POA&Ms are a non-goal, and
     remediation stays in the tools that track it. But an audit finding's
     recommendation has no due date and no reference out, so an outside plan can't be
     joined to the finding it answers. Options: an optional reference from an audit
-    finding to an outside plan item (proposal 0013); or leave it. Recommended: add
-    the reference (ISO/IEC 27001:2022 6.1.3(e); NIST SP 800-37 A-6).
+    finding to an outside plan item (proposal 0013); or leave it. Recommended: add the
+    reference (ISO/IEC 27001:2022 6.1.3(e); NIST SP 800-37 A-6).
+
+Settled:
+
+- **Plan priority and weight.** There is no plan priority. A requirement's weight says
+  how much it matters, and ranking findings is a tool view.
 
 ## Implementation History
 
@@ -3860,3 +4018,11 @@ Settled:
   scope asset, and a reviewer checks it against the classification. Open question 13
   now asks how to link the register's categorization to a catalog's rigor levels.
   Classifications, baseline impact, raise-never-lower and the high-water mark stay.
+- 2026-12-22: Made review-ready. Added an Overview, framed as a correction to the
+  `RiskCatalog`, `Policy` and `AuditLog`, and a plan for landing the change with 0008 and
+  0013 in two phases: the register and the `Policy` together, then the audit. Trimmed
+  the open questions from 56 to 30: questions that depend on another are listed under
+  it, near-duplicates are merged, and settled points are collected per group. No
+  schema, example or decision changed. The migration in Schema Compatibility now starts
+  from `main`, which has no residual, no `within-tolerance` and no link from a control
+  to a risk, and requires `justification` and `authority` on an accepted risk.
