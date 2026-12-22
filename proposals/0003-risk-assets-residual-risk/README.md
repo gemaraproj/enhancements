@@ -71,7 +71,6 @@ artifacts: the `RiskCatalog`, the `Policy` and the `AuditLog`. The rest of the m
 keeps its shape. Where the change reaches another artifact, it is a small consequence
 of the change to these three, listed in [Landing in phases](#landing-in-phases):
 
-- where control and guidance catalogs declare applicability groups;
 - `applicability` removed from `#Vector` and `#MappingTarget`;
 - the pointer shapes, such as `entry-id` in `#MultiEntryMapping`;
 - the `EvaluationLog`'s record of the selection it applied;
@@ -350,7 +349,7 @@ can read a Gemara policy without a glossary of its own.
 
 No finding carries a severity, audit or enforcement; the level of risk lives on
 `#Risk`. A finding states how far a control fell short (its degree), and an audit
-finding copies the requirement's weight from the policy (proposals 0008 and 0013).
+finding copies the requirement's weight from the policy (proposal 0013).
 Ranking findings by weight and degree is a tool view. Where a risk-adjusted severity
 is recorded is open (open question 29).
 
@@ -1253,7 +1252,7 @@ risk differently uses its own register. A second policy cites it, and its
 requirement set picks the controls it needs. The same control then matters more in
 one than the other because the risks it mitigates rate differently. A policy can also
 say how much each requirement matters with weights in its requirement set, which a
-tool uses with a finding's degree to rank audit findings (proposals 0008 and 0013).
+tool uses with a finding's degree to rank audit findings (proposal 0013).
 
 ### Example: the store's register and policies
 
@@ -1881,7 +1880,7 @@ with asset classes.
 No finding carries a severity: proposal 0013 removes it from the shared finding core
 in gemaraproj/gemara#626. An audit finding about a control states how far the control
 fell short (its degree) and copies the requirement's weight from the audited policy
-(proposals 0008 and 0013); there is no band. Ranking findings by weight and degree is
+(proposal 0013); there is no band. Ranking findings by weight and degree is
 a tool view. An enforcement finding uses `degree` too. Where UC11's risk-adjusted
 severity is recorded is open (open question 29).
 
@@ -3146,7 +3145,6 @@ the audit. The rest of the model keeps its shape. Where a phase touches another
 artifact, the change there is a small consequence of the change to the phase's own
 artifacts:
 
-- where control and guidance catalogs declare applicability groups;
 - `applicability` removed from `#Vector` and `#MappingTarget`;
 - the pointer shapes, such as `entry-id` in `#MultiEntryMapping`;
 - the `EvaluationLog`'s record of the selection it applied;
@@ -3169,13 +3167,12 @@ no link to its risks.
 
 | Phase | What lands | Proposal | Breaking changes | Migration | What a tool can do after |
 |---|---|---|---|---|---|
-| 1. Risk register and Policy | Register: asset classes, classifications and dimensions; the register's `scope` as assets; inherent ratings, all or nothing, with `consequence` for the narrative and `group` as a reference; risk criteria; treatments (mitigated, accepted, shared, avoided) with authority, criteria and review; `extends` as context only, one parent. Policy: `requirements` in place of `imports`, with guidance selections that state a `binding` and control selections whose justifications name `implements`, `mitigates` or `accepts`; `scope` as assets with resource selectors; `extends`; `residuals` with `accepted-by` and `accepted`; plans that name the criteria they measure; `risks` removed. As consequences of the Policy change: where catalogs declare applicability groups, `applicability` removed from `#Vector` and `#MappingTarget`, the cross-artifact pointer shapes (`entry-id` in `#MultiEntryMapping`, a constraint's `target-id` renamed `entry-id`, and a plan's `requirement-id` replaced by `reference-id` and `entry-id`), the EvaluationLog's record of the selection it applied, and the fallback asset class on a resource | 0003 and 0008 | Register: `impact` becomes a rating and its prose moves to `consequence`; a set rating needs `impact`, `likelihood`, `severity` and `rationale`; `group` becomes an `#EntryMapping`; `extends` names one parent; an accepted risk requires `justification` and `authority`. Policy: `imports` becomes `requirements`; `risks` is removed; scope dimensions give way to assets; an imported Policy moves to `extends`; a constraint's `target-id` becomes `entry-id`, and a plan's `requirement-id` becomes `reference-id` and `entry-id`. Elsewhere: `#Vector` and `#MappingTarget` lose `applicability` | Move each risk's prose to `consequence`; re-rate each risk as inherent, or drop `severity` and list it unrated; add the register's own id to `group`. Move each Policy `risks.mitigated` and `risks.accepted` entry into its register's `treatments`, keeping its id and an acceptance's `target-id`; give each accepted risk a `justification` and an `authority`. In the Policy, add `mitigates` to the control selections that carry each mitigation, name an acceptance in the `accepts` of any exclusion that relies on it, and write a `residuals` entry for each treatment the Policy carries, with who accepted it and when. The rest as in 0008's Schema Compatibility | Work out a risk's threats and baseline impact; check that an asset class never lowers its classification's baseline; report a child that redeclares a parent id, or an avoided risk whose asset class is in scope; list the controls behind each mitigation; check that a cited treatment exists and is the right kind; check a residual against tolerance and its accepter against the risk owner; find candidate controls, gaps and the scope's high-water mark; give each resource its asset class; read a log against the Policy's selection |
-| 2. Audit | `AuditLog` `policy`, verifications, findings with degree and weight, observations, the opinion, and `#ActualResidual` with `target-residual` for each target residual; `criteria` and `results` removed. As a consequence of the audit change: the shared finding core from gemaraproj/gemara#626 carries `degree` instead of `severity`, so enforcement findings use it too | 0013, with this proposal's actual residual (UC14) | `criteria`, `results`, `#AuditResult` and `#ResultType` are removed; `opinion`, `policy`, `objectives` and `verifications` are required | As in 0013's Schema Compatibility: the first `Policy` in `criteria` becomes `policy`, each governed requirement gets a verification, Gap and Finding results become findings with a degree, and Observation and Strength results become observations | Compare the actual residual with the target for each target; report a governed target or a target residual with no audit as unassessed; check that an audit's target is in the Policy's scope; roll per-target audits up to a Policy version; rank findings by weight and degree |
+| 1. Risk register and Policy | Register: asset classes, classifications and dimensions; the register's `scope` as assets; inherent ratings, all or nothing, with `consequence` for the narrative and `group` as a reference; risk criteria; treatments (mitigated, accepted, shared, avoided) with authority, criteria and review; `extends` as context only, one parent. Policy: `requirements` in place of `imports`, with guidance selections that state a `binding` and control selections whose justifications name `implements`, `mitigates` or `accepts`; `scope` as assets with resource selectors; `extends`; `residuals` with `accepted-by` and `accepted`; plans that name the criteria they measure; `risks` removed. As consequences of the Policy change: `applicability` removed from `#Vector` and `#MappingTarget`, the cross-artifact pointer shapes (`entry-id` in `#MultiEntryMapping`, a constraint's `target-id` renamed `entry-id`, and a plan's `requirement-id` replaced by `reference-id` and `entry-id`), the EvaluationLog's record of the selection it applied, and the fallback asset class on a resource | 0003 and 0008 | Register: `impact` becomes a rating and its prose moves to `consequence`; a set rating needs `impact`, `likelihood`, `severity` and `rationale`; `group` becomes an `#EntryMapping`; `extends` names one parent; an accepted risk requires `justification` and `authority`. Policy: `imports` becomes `requirements`; `risks` is removed; scope dimensions give way to assets; an imported Policy moves to `extends`; a constraint's `target-id` becomes `entry-id`, and a plan's `requirement-id` becomes `reference-id` and `entry-id`. Elsewhere: `#Vector` and `#MappingTarget` lose `applicability` | Move each risk's prose to `consequence`; re-rate each risk as inherent, or drop `severity` and list it unrated; add the register's own id to `group`. Move each Policy `risks.mitigated` and `risks.accepted` entry into its register's `treatments`, keeping its id and an acceptance's `target-id`; give each accepted risk a `justification` and an `authority`. In the Policy, add `mitigates` to the control selections that carry each mitigation, name an acceptance in the `accepts` of any exclusion that relies on it, and write a `residuals` entry for each treatment the Policy carries, with who accepted it and when. The rest as in 0008's Schema Compatibility | Work out a risk's threats and baseline impact; check that an asset class never lowers its classification's baseline; report a child that redeclares a parent id, or an avoided risk whose asset class is in scope; list the controls behind each mitigation; check that a cited treatment exists and is the right kind; check a residual against tolerance and its accepter against the risk owner; find candidate controls, gaps and the scope's high-water mark; give each resource its asset class; read a log against the Policy's selection |
+| 2. Audit | Policy: optional `weight` on control selections. `AuditLog` `policy`, verifications, findings with degree and weight, observations, the opinion, and `#ActualResidual` with `target-residual` for each target residual; `criteria` and `results` removed. As a consequence of the audit change: the shared finding core from gemaraproj/gemara#626 carries `degree` instead of `severity`, so enforcement findings use it too | 0013, with this proposal's actual residual (UC14) | `criteria`, `results`, `#AuditResult` and `#ResultType` are removed; `opinion`, `policy`, `objectives` and `verifications` are required | As in 0013's Schema Compatibility: the first `Policy` in `criteria` becomes `policy`, each governed requirement gets a verification, Gap and Finding results become findings with a degree, and Observation and Strength results become observations | Compare the actual residual with the target for each target; report a governed target or a target residual with no audit as unassessed; check that an audit's target is in the Policy's scope; roll per-target audits up to a Policy version; rank findings by weight and degree |
 
-Phase 1 also touches stable schemas: metadata, collections, inline mappings, control
-catalogs, entities and the `EvaluationLog`. There it adds optional fields, adds a rule
-that exactly one of a new field and an old one is set, loosens a requirement, or
-deprecates a field, which v2 removes. Everything else either phase changes is
+Phase 1 also touches stable schemas: collections, inline mappings, entities and the
+`EvaluationLog`. There it adds optional fields, adds a rule that exactly one of a new
+field and an old one is set, or deprecates a field, which v2 removes. Everything else either phase changes is
 experimental.
 
 Order and dependencies:
@@ -3217,8 +3214,8 @@ Not in any phase:
   `base-severity`, `sources` and `resolution`) wait on gemaraproj/gemara#626 and on
   open question 29, which recommends moving them to a later proposal. UC12 needs no
   schema change; its rules run once phase 1 lands.
-- Removing the fields phase 1 deprecates in the stable schemas, such as
-  `metadata.applicability-groups`, waits for v2.
+- Removing the field phase 1 deprecates in the stable schemas, `reference-id` on the
+  entries of `#MultiEntryMapping`, waits for v2.
 
 ### Schema Compatibility
 
@@ -3474,7 +3471,7 @@ stages, starting with Layer 3.
 - **Fixed weights per control.** Common in triage tools, but the weights stand in for
   business impact without knowing what's at stake, so the same failure on two very
   different resources gets the same weight. Audit findings take their weight from
-  the policy's requirement set (proposal 0008), next to their degree, and a tool
+  the policy's requirement set (proposal 0013), next to their degree, and a tool
   ranks them.
 - **Taking evaluation logs at face value.** Reading the latest or first log makes the
   result depend on which one a consumer happened to read.
@@ -3865,7 +3862,7 @@ Settled:
     - **Per-control reliance.** Every failed control on a treatment is bounded by the
       same inherent severity. A treatment that says how much it relies on each control
       would rank a failed primary control above a secondary one. The requirement set's
-      weights (proposal 0008) may serve, if enforcement reads them too.
+      weights (proposal 0013) may serve, if enforcement reads them too.
     - **Evidence gap causes.** Grouping "Needs Review" by cause needs a cause. A short
       list of reason codes on `#AssessmentLog` would make it reliable.
     - **Combining base severity and risk.** The rule takes the lower of the two.
@@ -4025,3 +4022,5 @@ Settled:
   schema, example or decision changed. The migration in Schema Compatibility now starts
   from `main`, which has no residual, no `within-tolerance` and no link from a control
   to a risk, and requires `justification` and `authority` on an accepted risk.
+- 2026-12-22: Followed two changes in 0008: applicability groups stay in `metadata`,
+  and requirement weights are defined in 0013.
