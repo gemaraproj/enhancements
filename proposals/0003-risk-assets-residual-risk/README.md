@@ -3265,14 +3265,14 @@ stages, starting with Layer 3.
   residual is wrong for all but one, so each policy states the residual its controls
   leave.
 - **Treatment in the `Policy`.** The previous draft kept treatment in the policy's
-  `risks`. gemaraproj/gemara#636 argued for this: the Policy is where an organization
-  decides what to do about a risk, and several Policies can share one risk. This
-  proposal keeps the controls, and their link to the risk (`mitigates`), in the
-  Policy, but puts the treatment decision itself (mitigate, accept, share or avoid)
-  with the assessment, as ISO/IEC 27001 6.1.3 orders it: treatment options are chosen
-  from the assessment's results, then the controls. A register that records ratings
-  without treatments also can't say what was decided. The cost is one register per
-  differing treatment.
+  `risks`, and a commenter on gemaraproj/gemara#636 suggested the policy record the
+  decision, since several policies can share one risk. This proposal records the
+  choice of treatment (mitigate, accept, share or avoid) with the assessment, as a
+  risk register or treatment plan usually does. The policy selects the controls that
+  carry out a mitigation (`mitigates`), states the residual it expects and records who
+  accepted what's left. Several policies can cite the same register risk, each with
+  its own controls and target; only policies that want different kinds of treatment
+  for one risk need separate registers.
 - **Rating in the `Policy`.** An earlier draft rated each risk in the policy, in an
   `assessments` list. A rating is an output of the assessment, and ISO 31000 and
   ISO/IEC 27005 keep it apart from treatment. It also made the policy an input to
