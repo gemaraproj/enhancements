@@ -28,8 +28,8 @@ applicability with scope, and points from one artifact to another's entries in s
 
 This proposal gives three parts of a Policy one job each:
 
-- **Scope** lists the governed assets and the applicability groups each carries. It supplies facts and
-  never selects.
+- **Scope** says which resources are governed, which assets they hold, and the applicability groups they
+  carry. It supplies facts and never selects.
 - **Requirements** is the one place that selects, and it says why. `guidance` adopts obligations and
   `controls` selects controls.
 - **`extends`** builds on one parent Policy's requirements, which a child may add to but not reduce.
@@ -107,7 +107,7 @@ a decision could be traced to an obligation or a risk if the Policy could state 
 - **Moving applicability groups.** They stay in `metadata`.
 - **Labels.** Tags for display and filtering belong to a separate proposal, including the filtering in
   gemara#653 and [gemara#754](https://github.com/gemaraproj/gemara/issues/754).
-- **The asset model.** Asset classes, classification, inventory and `resources` selectors belong to
+- **The asset model.** Assets, classification, inventory and `resources` selectors belong to
   enhancements#3 and [gemara#636](https://github.com/gemaraproj/gemara/issues/636).
 - **Assurance levels.** How rigorously a requirement is checked, and by whom, belongs to assessment plans
   (proposal 0005).
@@ -130,7 +130,7 @@ a decision could be traced to an obligation or a risk if the Policy could state 
 - **Requirement set:** a Policy's `requirements`. It holds the selection; resolving it gives the
   guidelines and assessment requirements that become the Policy's rules.
 
-Traits describe a kind of asset, not an instance. "A project at maturity level 2" is a trait, decided
+Traits describe a kind of resource, not an instance. "A project at maturity level 2" is a trait, decided
 ahead of time. "This repository has no releases" is a fact found during a run, and is recorded as a
 result.
 
@@ -145,7 +145,7 @@ result.
 | Changes how, how often, or by whom it is checked | an independent assessor | Assurance, on the assessment plan |
 | Is a fact about one target, found during a run | no sshd on this host | A `Not Applicable` result |
 
-A level is the catalog author's starting point for a kind of asset. The organization's risk assessment
+A level is the catalog author's starting point for a kind of resource. The organization's risk assessment
 tailors around it.
 
 ### What can carry applicability
@@ -166,12 +166,12 @@ Each entry lists every level it belongs to. Tools never compute membership from 
 because higher is stricter but not always a superset: a `maturity-1` requirement may also hold at
 `maturity-2`, while a `tlp-red` requirement may replace its `tlp-amber` counterpart.
 
-A Policy selects one level per scale, and every level it selects must be one an in-scope asset carries.
-That level then binds every asset the Policy governs: an asset's `applicability` says why the level is
-selected, not where it applies. Assets at different levels go in different Policies.
+A Policy selects one level per scale, and every level it selects must be one a scope entry carries.
+That level then binds every resource the Policy governs: an entry's `applicability` says why the level is
+selected, not where it applies. Resources at different levels go in different Policies.
 
-The Policy author puts the level on the scope asset, and a reviewer checks it against the asset class's
-classification in the risk register. How to link the two is enhancements#3, open question 9.
+The Policy author puts the level on the scope entry, and a reviewer checks it against the classification of
+the assets the entry holds, in the risk register. How to link the two is enhancements#3, open question 9.
 
 ### Addressing
 
@@ -228,7 +228,7 @@ Each reason is recorded in its own place:
 |:---|:---|
 | **Obligation:** law, contract, the organization's own mandate, or a framework adopted voluntarily | A guidance selection with its `binding`; a control justification's `implements` |
 | **Risk:** the treatment decided in the risk register | A control justification's `mitigates`; an exclusion's `accepts` |
-| **Categorization:** a level that is a fact about the asset | The scope asset's `applicability`; no justification needed |
+| **Categorization:** a level that is a fact about the governed resources | The scope entry's `applicability`; no justification needed |
 
 ```cue
 #ControlJustification: {
@@ -324,7 +324,8 @@ Policy:
   `extends?: #ArtifactMapping`. A Policy no longer has `imports`.
 - Rename the constraint's `target-id` to `entry-id`.
 - In `#AssessmentPlan`, replace `requirement-id` with `reference-id` and `entry-id`.
-- Replace `#Scope`'s dimensions with `assets` and `out`. Enhancements#3 specifies their shapes.
+- Replace the dimensions under `#Scope`'s `in` and `out` with entries that select resources. Enhancements#3
+  specifies their shapes.
 
 ```cue
 #Requirements: {
@@ -495,3 +496,5 @@ To be written before `implementable`.
 - 2026-12-22: Replaced `profile` with `requirements`, and aligned with enhancements#3
 - 2026-12-22: Condensed, kept applicability groups in `metadata`, and left requirement
   weights to a later proposal
+- 2026-12-22: Matched the scope wording to enhancements#3, where a scope entry selects resources and names the
+  assets they hold
