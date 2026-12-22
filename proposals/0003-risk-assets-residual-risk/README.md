@@ -110,8 +110,6 @@ capabilities alone.
 - Let a `Policy` select all the controls that carry a register mitigation through
   its requirement set (proposal 0008), and state the target residual they leave and
   who accepted it.
-- Let a tool check a `Policy`'s selected level against the classifications in its
-  scope, without a second selection.
 - Let the audit's actual residual point at the same register treatment as the
   Policy's target residual.
 - Give each governed asset an asset class, selecting its resources by fields they
@@ -235,10 +233,8 @@ register ratings change only through a new assessment; never from an audit's con
 1. **Assets and classification, UC1 to UC4.** Asset classes rely on capabilities, so a
    risk on an asset class reaches the threats on those capabilities. The register
    records the classes, their classifications, the assets it assessed and the risks
-   on them, and its risk criteria map each classification to the applicability
-   groups of a control catalog that a policy must select for it. A policy's scope
-   lists the assets it governs, each selecting its resources and carrying its
-   applicability groups, and a tool checks the selection includes the mapped groups.
+   on them. A policy's scope lists the assets it governs, each selecting its
+   resources and carrying its applicability groups.
 2. **Assessment and treatment, UC5 to UC9.** The register rates the inherent risk for
    its scope, before any control, and records the treatment decided for each risk. A
    policy selects all the controls that carry a mitigation in its requirement set and
@@ -383,8 +379,8 @@ Layer 2 catalogs are unchanged by this proposal:
 | `CTL-BANK-CHANGE-CALLBACK` | a bank detail change is confirmed by phone | `TH-NETWORK-ACCESS` |
 
 Like FINOS Common Cloud Controls, the control catalog sorts requirements into
-applicability groups `tlp-clear`, `tlp-amber` and `tlp-red`. The register's risk
-criteria say which of these a policy must select for each classification ([UC1](#uc1-classify-once)).
+applicability groups `tlp-clear`, `tlp-amber` and `tlp-red`. A policy's scope asset
+carries the one its data needs ([UC1](#uc1-classify-once)).
 No control maps to `TH-MISDIRECTED` or `TH-BUCKET-WIPED`; [UC12](#uc12-see-weaknesses-before-anything-fails) comes back to that.
 
 The Layer 3 artifacts and the two Layer 5 evaluation logs in the examples validate
@@ -396,9 +392,7 @@ The Layer 6 and 7 artifacts are sketches until gemaraproj/gemara#626 and proposa
 
 ```
 classification level ──► baseline impact (per kind of harm) ──► asset class criticality ──► risk's baseline impact
-         │
-         └──► applicability groups it calls for (risk criteria) ──► checks ──┐
-                                                                             ▼
+
 scope asset (asset class, applicability: [tlp-red]) ──► the level tlp-red applies; the requirement set selects it
 
 scope's asset classes ──► high-water mark: per kind of harm, the highest criticality (a tool computes it)
@@ -435,18 +429,9 @@ no justification (proposal 0008). The policy writes nothing back to the register
 and the register names no policy. The level is selected only in the requirement set,
 as 0008 requires, so a classification does not name applicability groups.
 
-The register's risk criteria still say what each classification calls for. They cite
-a mapping from each classification level to the applicability groups of a named
-control catalog that a policy must select for assets of that classification:
-`personal` calls for `tlp-red` in the store's control catalog. A tool checks the
-policy's selection against it: for each scope asset, the groups the asset carries
-and the requirement set selects must include the ones its class's classification
-calls for. This is in the spirit of FIPS 200 §4 and NIST SP 800-53B, which select
-one baseline for a system from its impact level; here the check runs per asset, from
-its classification. Membership is listed, as proposal 0008 requires, so the check is
-inclusion, not an "at least" comparison of levels. The mapping checks; it never
-selects, so the requirement set stays the only selection. A level the mapping
-doesn't list calls for no group.
+The register doesn't say which level a classification calls for. The policy author
+puts the level on the scope asset, and a reviewer checks it against the class's
+classification. How to link the two is open (open question 13).
 
 ### UC2: Share a scenario
 
@@ -579,9 +564,6 @@ asset classes in scope ──► capabilities in play ──► threats in play 
    for its kind of harm.
 6. **Candidate controls** map to a threat of a risk in play, within the level the
    requirement set selects. **Candidate guidance** is what those controls map to.
-   Because the selection is checked against the groups each scope asset's
-   classification calls for (UC1), a missing level is reported before the
-   candidates inherit the gap.
 
 The register rates the risks and decides their treatment, and the policy's controls
 carry the mitigations ([UC6](#uc6-mitigate-a-risk-and-set-a-target)). Likelihood is
@@ -609,8 +591,8 @@ a level that no asset carries is open question 16.
 ### Example: the store's risk register
 
 The store keeps one register for the whole business: five classification levels, four
-asset classes, two risk categories, risk criteria that map classifications to control
-levels, five risks rated before any control, and the treatment decided for each. Its
+asset classes, two risk categories, five risks rated before any control, and the
+treatment decided for each. Its
 `scope` lists the assets that were assessed. A larger organization would
 keep the context in an organization register and the risks in one scoped register per
 scope that extends it.
@@ -635,9 +617,6 @@ metadata:
       version: "1.0.0"
     - id: store-capabilities
       title: Store Capability Catalog
-      version: "1.0.0"
-    - id: store-controls
-      title: Store Control Catalog
       version: "1.0.0"
     - id: insurance-policy
       title: Cyber insurance policy
@@ -756,19 +735,6 @@ asset-classes:
       - reference-id: store-capabilities
         entries:
           - entry-id: CAP-VPN
-
-risk-criteria:
-  version: "1.0.0"
-  applicability-mappings:
-    - id: store-control-levels
-      catalog: store-controls
-      levels:
-        - classification: restricted
-          groups: [tlp-amber]
-        - classification: personal
-          groups: [tlp-red]
-        - classification: sensitive-personal
-          groups: [tlp-red]
 
 groups:
   - id: data-protection
@@ -989,11 +955,11 @@ What it shows:
   account moves money, so the asset class raises integrity to Critical. That is the
   baseline impact of `RSK-FALSE-INVOICE`. Its confidentiality stays High, the same as
   its level.
-- **Classification (UC1).** `personal` has a High confidentiality baseline, and the
-  risk criteria say it calls for `tlp-red` in the store's control catalog.
-  The website policy's customer bucket asset carries `tlp-red`, and its requirement
-  set selects that level ([The website policy](#the-website-policy)), so the check
-  passes. The register selects nothing. `internal` and `public` call for no group.
+- **Classification (UC1).** `personal` has a High confidentiality baseline. The
+  website policy's customer bucket asset carries `tlp-red`, and its requirement set
+  selects that level ([The website policy](#the-website-policy)). The register
+  selects nothing and names no level; a reviewer checks the level against the
+  classification.
 - **High-water mark (UC1).** The website policy's scope holds customer records and
   order records, so its high-water mark is High for confidentiality and High for
   integrity. Availability is unrated, so a tool reports it unknown.
@@ -1505,8 +1471,8 @@ What it shows:
   is classified `personal` in the register. One level per scale, as proposal 0008
   requires: an earlier draft selected `tlp-amber` and `tlp-red` together. A level
   binds every asset the policy governs, so the red requirements bind the orders
-  database too, though its class is `internal` and calls for no group. That is
-  stricter than the mapping asks, which is allowed. To hold the orders database to
+  database too, though its class is `internal`. That is stricter than the orders
+  database needs, which is allowed. To hold the orders database to
   less, the store would govern it in a policy of its own.
 - **Controls carry mitigations (UC6).** No mitigation lists controls. The second and
   third items name each control with a justification whose `mitigates` names the
@@ -2255,14 +2221,14 @@ descriptions, with a reference implementation in the SDKs.
 | An asset class never lowers the baseline of a parent register's classification (against its own register's classification, CUE checks it) | UC1–UC4 | `RiskCatalog`, its parent |
 | A resource's asset classes: the scope assets whose `resources` selector it matches, unless a `scope.out` exclusion matches it, then the resource's own label | UC1–UC4 | `Policy` or `RiskCatalog`, `EvaluationLog` |
 | Candidate controls and guidance, and a requirement set that misses them | UC1–UC4 | `Policy`, all catalogs |
-| The scope's high-water mark: per kind of harm, the highest criticality among the asset classes in a policy's scope; and the selection for each scope asset includes the groups its classification calls for | UC1–UC4 | `Policy`, `RiskCatalog` |
+| The scope's high-water mark: per kind of harm, the highest criticality among the asset classes in a policy's scope | UC1–UC4 | `Policy`, `RiskCatalog` |
 | A reference into a parent register names an entry the parent declares, and a child redeclares no parent id | UC1–UC4 | `RiskCatalog`, its parent |
 | The controls of a mitigation: the policy control selections whose justification `mitigates` names it | UC5–UC9 | `Policy`, `RiskCatalog` |
 | A treatment a policy cites exists and is the right kind: a residual names a mitigation or an acceptance, a justification's `mitigates` a mitigation, and an exclusion's `accepts` an acceptance | UC5–UC9 | `Policy`, `RiskCatalog` |
 | No in-scope asset carries an asset class that an avoided risk harms | UC5–UC9 | `RiskCatalog` |
 | A residual is within tolerance: its severity is at most its risk category's `max-severity` | UC5–UC9 | `Policy`, `RiskCatalog` |
 | A residual's `accepted-by` role is held by the register risk's accountable owner; how a tool matches the holder across files is open (open question 45) | UC5–UC9 | `Policy`, `RiskCatalog` |
-| Aliases in different files are matched by the referenced artifact's `metadata.id` and `version`, not by the alias string; a version mismatch between the register's classification mapping and the policy's selection is reported | UC5–UC9 | `Policy`, `RiskCatalog` |
+| Aliases in different files are matched by the referenced artifact's `metadata.id` and `version`, not by the alias string | UC5–UC9 | `Policy`, `RiskCatalog` |
 | An audit's target falls within its policy's scope | UC10–UC14 | `AuditLog`, `Policy` |
 | Coverage: for each target the audited policy version governs, and each target residual it states whose risk names an asset class the target is an instance of, an actual residual on a finding, or the pair reported unassessed. Governed targets are the resources the policy's scope selectors match and no `scope.out` exclusion matches, learned from an inventory or from the targets of evaluation and enforcement logs | UC10–UC14 | `AuditLog`s, `Policy`, inventory or logs |
 | A policy-level view of the actual residual: a roll-up over the per-target audits of one policy version | UC10–UC14 | `AuditLog`s, `Policy` |
@@ -2574,11 +2540,8 @@ the example becomes a tutorial.
 - A level applies because an in-scope asset carries it in `applicability`, so it
   needs no justification. When the scope names assets, every level the requirement
   set selects must be one some asset carries (proposal 0008).
-- That the selection for each asset includes the groups its class's classification
-  calls for is a tool rule, against the mapping in the register's risk criteria
-  ([Risk criteria](#risk-criteria-riskcatalogcue)). So is
-  the scope's high-water mark: per kind of harm, the highest criticality among its
-  assets' classes.
+- The scope's high-water mark is a tool rule: per kind of harm, the highest
+  criticality among its assets' classes.
 - A governed kind that a requirement doesn't fit stays in scope and is excluded in
   the requirement set, with a justification (proposal 0008).
 
@@ -2633,16 +2596,11 @@ records the criteria; applying them is the method's job.
 
 	// risk-criteria make the organization's risk criteria checkable
 	"risk-criteria"?: #RiskCriteria @go(RiskCriteria)
-
-	// an applicability mapping's levels name classifications this catalog declares,
-	// and its catalog names a declared mapping reference
-	// (_levelClassificationDeclared, _mappingCatalogDeclared)
 }
 
 // RiskCriteria hold the numeric values of the organization's scales, the matrix
-// that combines impact and likelihood into a level of risk, the mappings that
-// carry external scores onto #Severity, and the mappings from classification
-// levels to control levels. Recorded, not applied.
+// that combines impact and likelihood into a level of risk, and the mappings that
+// carry external scores onto #Severity. Recorded, not applied.
 #RiskCriteria: {
 	version: string
 
@@ -2660,11 +2618,6 @@ records the criteria; applying them is the method's job.
 	// score-mappings carry a named external scale, such as CVSS, onto
 	// #Severity, recorded once instead of per tool
 	"score-mappings"?: [#ScoreMapping, ...#ScoreMapping] @go(ScoreMappings)
-
-	// applicability-mappings carry the classification levels onto a named control
-	// catalog's applicability groups, so a tool can check a Policy's selection;
-	// they never select
-	"applicability-mappings"?: [#ApplicabilityMapping, ...#ApplicabilityMapping] @go(ApplicabilityMappings)
 }
 
 #ImpactValue: {
@@ -2694,28 +2647,6 @@ records the criteria; applying them is the method's job.
 	max?:    number
 	severity: #Severity
 }
-
-// ApplicabilityMapping names, for one control catalog, the applicability groups a
-// Policy must select for assets of each classification level. Membership is
-// listed, never worked out from an order of levels (proposal 0008).
-#ApplicabilityMapping: {
-	id: string
-
-	// catalog is the mapping-reference id of the control catalog
-	catalog: string
-
-	levels: [#LevelGroups, ...#LevelGroups]
-}
-
-#LevelGroups: {
-	// classification is the id of a classification level in this register; a level
-	// not listed calls for no group
-	classification: string
-
-	// groups are the catalog's applicability groups a Policy must select for assets
-	// of this classification
-	groups: [string, ...string]
-}
 ```
 
 - The **impact scale** is where asset value gets a number. An organization that
@@ -2727,26 +2658,12 @@ records the criteria; applying them is the method's job.
   `#Severity`. When every scanner maps its own way, the same flaw gets a different
   base severity in each. A mapping recorded once, versioned with the catalog, is what
   `base-severity` ([UC11](#uc11-sort-findings-by-whats-at-stake)) should cite.
-- **Applicability mappings** are how categorization reaches control selection
-  without a second selection. A tool computes the scope's high-water mark, the
-  highest criticality per kind of harm across the asset classes in the policy's scope
-  (in the role of the system categorization of FIPS 199 §3 and FIPS 200 §2), and
-  checks that the policy's selection for each scope asset includes the groups its
-  class's classification calls for. That is in the spirit of FIPS 200
-  §4 and NIST SP 800-53B, which select one baseline per system from its impact
-  level; what the high-water mark itself is checked against is open
-  (open question 25). The check is set
-  inclusion, with no comparison of levels. Proposal 0008 rejects ordering; whether a
-  case reopens it is open question 24.
-  The requirement set still selects (proposal 0008). The criteria sit in the
-  register that declares the classifications, and a child register inherits them
-  with the rest of the context ([UC1](#uc1-classify-once)
-  and [UC2](#uc2-share-a-scenario)).
-- **Aliases across files.** The check joins a mapping's `catalog`, an alias local to
-  the register, to a policy's `requirements.controls[].reference-id`, an alias local
-  to the policy. A tool matches them by the referenced artifact's `metadata.id` and
-  `version` (proposal 0009), not by the alias string, and reports a version mismatch
-  between the register's mapping and the policy's selection.
+- The **high-water mark** is the highest criticality per kind of harm across the
+  asset classes in the policy's scope, in the role of the system categorization of
+  FIPS 199 §3 and FIPS 200 §2. A tool computes it; what it is checked against is open
+  (open question 25). The criteria sit in the register that declares the
+  classifications, and a child register inherits them with the rest of the context
+  ([UC1](#uc1-classify-once) and [UC2](#uc2-share-a-scenario)).
 
 ### Risk rating (`riskcatalog.cue`)
 
@@ -3211,14 +3128,12 @@ changes add optional fields to definitions from gemaraproj/gemara#626 and follow
 compatibility path. Proposal 0013 changes #626's shared finding core: `severity` is
 removed and `degree` added, and enforcement findings use `degree`.
 
-The examples were checked against the schema of a prototype that builds this
-proposal together with 0008 and 0013 (gemara branch
-`prototype/0003-0008-0013`, `docs/prototypes/0003-0008-0013/`). The prototype
-implements this revision: inherent ratings, who accepted a residual (`accepted-by`,
-`accepted`), the classification-to-group mapping in the risk criteria, qualified
-references in the register, and the rule that an asset class never lowers its
-classification's baseline. The register and policy examples are fixtures there and
-validate.
+The examples were checked against the schema of a prototype that builds this proposal
+together with 0008 and 0013 (gemara branch `prototype/0003-0008-0013`,
+`docs/prototypes/0003-0008-0013/`). The prototype implements this revision: inherent
+ratings, who accepted a residual (`accepted-by`, `accepted`), qualified references in
+the register, and the rule that an asset class never lowers its classification's
+baseline. The register and policy examples are fixtures there and validate.
 
 ### Test Plan
 
@@ -3260,10 +3175,8 @@ Negative fixtures, each already checked against the draft schema, one per rule:
 Added in this revision, each with a bad fixture in the prototype: an acceptance with
 no authority; a residual with no `accepted-by` or no `accepted`, or whose
 `accepted-by` names an undeclared role; a reference with the register's own id that
-names an undeclared classification, asset class or risk category; a
-classification-to-group mapping that names an undeclared classification or an
-undeclared catalog; an asset class whose `baseline-impact` is lower than its own
-register's classification's.
+names an undeclared classification, asset class or risk category; an asset class
+whose `baseline-impact` is lower than its own register's classification's.
 
 Tool rules get their own cases in the website docs and the go-gemara helpers:
 
@@ -3275,8 +3188,7 @@ Tool rules get their own cases in the website docs and the go-gemara helpers:
 - **Treatment:** a residual above its category's `max-severity`; an avoided risk
   whose asset class is still in scope; a residual naming a share; a residual
   accepted by a role no party of the risk's accountable owner holds.
-- **Categorization:** a scope asset whose selection lacks a group its
-  classification calls for; the high-water mark of the website policy's scope.
+- **Categorization:** the high-water mark of the website policy's scope.
 - **Extends:** a child register that redeclares a parent's risk id; a child
   reference to a parent asset class the parent doesn't declare.
 - **Weaknesses:** the example's unassessed `TH-BUCKET-WIPED`, uncontrolled
@@ -3290,8 +3202,8 @@ Tool rules get their own cases in the website docs and the go-gemara helpers:
   decided by a required method (not covered).
 - **Audit:** a governed target with no audit, and a target residual with no actual
   on a target's audit (both unassessed); an audit whose target falls outside the
-  policy's scope; a register mapping and a policy selection that name one catalog
-  under different aliases, and at different versions.
+  policy's scope; two files that name one artifact under different aliases, and at
+  different versions.
 
 The existing fixture manifest keeps every current fixture at its current outcome.
 go-gemara and gemara-python round-trip the new fixtures.
@@ -3325,8 +3237,7 @@ stages, starting with Layer 3.
   name the control groups its data calls for, so a tool could check a policy's
   selection against it. Proposal 0008 makes the requirement set the only place that
   selects, and a level that names groups is a second selection. The policy's scope
-  asset carries the level in its `applicability` instead, and a mapping in the risk
-  criteria, which selects nothing, is what a tool checks it against.
+  asset carries the level in its `applicability` instead.
 - **Applicability chosen in the policy with no reason.** Today's behavior: the
   policy picks `tlp-red` and the reason is recorded nowhere.
 - **`asset-rules` as a top-level policy field.** An earlier draft did this. On
@@ -3545,11 +3456,15 @@ stages, starting with Layer 3.
     register and its child both scope the same asset, one under a mitigation and one
     under an acceptance of a separate risk. Each register is consistent on its own,
     and nothing says which applies to the asset.
-13. **Settled: checking a carried level against the classification.** The register's
-    risk criteria map each classification level to the applicability groups of a
-    named control catalog that a policy must select for it. A tool checks that each
-    scope asset's selection includes them and computes the scope's high-water mark;
-    the requirement set still selects (UC1).
+13. **Linking the register's categorization to a catalog's rigor levels.**
+    Applicability groups come in two kinds. Rigor levels, such as baselines,
+    TLP-style handling levels and maturity levels, follow from risk data. Kind groups,
+    such as a technology or product class, follow from facts about the asset. Today
+    the policy author asserts the rigor level on a scope asset, and a reviewer checks
+    it against the register's classification. Options: (a) an organization-authored
+    `MappingDocument` from a classification or impact level to a catalog's groups;
+    (b) a mapping in the register; (c) leave it to review. Recommended: (c) for now,
+    with (a) as the direction if automation needs it.
 14. **Whether `scope` is required when risks are rated.** A rating means little
     without saying what was rated. Requiring `scope` whenever `risks` are rated makes
     that explicit, but every existing register with risks would need one. The
@@ -3607,33 +3522,31 @@ stages, starting with Layer 3.
     that no cited register's scope covers (NIST SP 800-37 P-11, the authorization
     boundary)? Options: a tool rule that reports it; or leave it to the policy
     author. Recommended: the tool rule.
-24. **A case that reopens ordering.** The classification mapping lists the groups a
-    policy must select, and the check is inclusion. Proposal 0008 rejects computing
-    membership from an order of levels. Is there a case that reopens it, where an
-    "at least" comparison, such as `tlp-red` meeting a call for `tlp-amber`, is
-    needed and listing every group that applies doesn't suffice? Options: listed
-    groups only; or an ordered list of groups in the control catalog that a
-    comparison could use. Recommended: listed groups only, until a case needs order.
+24. **A case that reopens ordering.** Proposal 0008 rejects computing membership
+    from an order of levels. If a link from categorization to levels is added (open
+    question 13), is there a case where an "at least" comparison, such as `tlp-red`
+    meeting a call for `tlp-amber`, is needed and listing every group that applies
+    doesn't suffice? Options: listed groups only; or an ordered list of groups in the
+    control catalog that a comparison could use. Recommended: listed groups only,
+    until a case needs order.
 25. **What the high-water mark is checked against.** A tool computes the scope's
-    high-water mark, but nothing uses it: the mapping is checked per asset, from its
-    classification. FIPS 200 §4 and NIST SP 800-53B select one baseline for a system
-    from its categorization. Options: the risk criteria name a set of groups per
-    high-water mark, and a tool checks the policy's selection against the mark of its
-    scope; or the high-water mark is reported only. Recommended: report only, until a
-    user needs a scope-wide check.
-26. **How a raised impact reaches selection.** The mapping keys on classification,
-    so an asset class that raises one objective above its level never asks for more.
-    Invoice records are `restricted`, which calls for `tlp-amber`, but their class
-    raises integrity to Critical. Options: map from criticality per kind of harm as
-    well as classification; key the mapping on asset class; or accept that a raised
-    objective is answered by the risks and their mitigations, not by the level.
-    Recommended: no recommendation yet.
+    high-water mark, but nothing uses it. FIPS 200 §4 and NIST SP 800-53B select one
+    baseline for a system from its categorization. Options: a link from the mark to a
+    catalog's rigor levels (open question 13), and a tool checks the policy's
+    selection against the mark of its scope; or the high-water mark is reported only.
+    Recommended: report only, until a user needs a scope-wide check.
+26. **How a raised impact reaches selection.** If a link from categorization to
+    levels is added (open question 13), a link keyed on classification never asks
+    more of an asset class that raises one objective above its level. Invoice records
+    are `restricted`, but their class raises integrity to Critical. Options: link
+    from criticality per kind of harm as well as classification; key the link on
+    asset class; or accept that a raised objective is answered by the risks and their
+    mitigations, not by the level. Recommended: no recommendation yet.
 27. **A child register's own criteria and dimensions.** A child inherits its
-    parent's risk criteria. If it declares its own, a mapping's `classification`
-    and a class's `sensitivity` are bare ids that would have to reach the parent's
-    classifications. Options: a child may not declare `risk-criteria`, and
-    `sensitivity` is checked by a tool; or both become `#EntryMapping`s. Recommended:
-    a child declares no `risk-criteria`.
+    parent's risk criteria. A class's `sensitivity` is a list of bare ids that would
+    have to reach the parent's classifications. Options: a child may not declare
+    `risk-criteria`, and `sensitivity` is checked by a tool; or `sensitivity` becomes
+    `#EntryMapping`s. Recommended: a child declares no `risk-criteria`.
 
 Settled:
 
@@ -3942,3 +3855,8 @@ Settled:
   proposal template's section order. The use case tables, intros and open questions
   were combined, and the open questions renumbered into one list. No schema, example,
   decision or open question changed.
+- 2026-12-22: Dropped the register's mapping from classification to applicability
+  groups (`applicability-mappings`) as too complex. A policy author puts the level on a
+  scope asset, and a reviewer checks it against the classification. Open question 13
+  now asks how to link the register's categorization to a catalog's rigor levels.
+  Classifications, baseline impact, raise-never-lower and the high-water mark stay.
