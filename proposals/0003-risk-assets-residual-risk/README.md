@@ -139,7 +139,7 @@ The register is optional. A Policy with no `RiskCatalog` still works.
 | Impact | The consequence if the scenario happens |
 | Likelihood | The chance that it happens |
 | Risk rating | The level of risk: impact and likelihood combined |
-| Severity | How much of a risk a finding reopens. Used on findings, not risks |
+| Severity | How bad a finding is. Used on findings, not risks |
 | Asset class | A kind of information or business process that many resources hold, such as customer records |
 | Criticality | How much each kind of harm to an asset class costs |
 | Weakness | A gap a threat can get through |
@@ -756,9 +756,8 @@ A tool should also warn about:
 The at-stake rule sorts failures without a new field. In the store example, a failed public-access check on a
 customer bucket puts `RSK-OBJECT-READ` at stake, which is High. The same failure on a product image bucket has
 nothing at stake, because the website Policy scopes it out. When a Policy governs both, they sort apart only if
-the two classes have separate risks (open question 8). A finding's
-severity starts from this rating, and an auditor or reviewer can lower it for a partial failure or compensating
-controls ([gemara#626](https://github.com/gemaraproj/gemara/pull/626)).
+the two classes have separate risks (open question 8). A finding states a baseline severity, which can be adjusted
+once a risk is attached to it ([gemara#626](https://github.com/gemaraproj/gemara/pull/626)).
 
 ### Landing in phases
 
@@ -917,7 +916,7 @@ Numbers are stable, because proposals 0008 and 0013 cite them.
 - **Controls listed on the mitigation.** Two links can disagree; one can't.
 - **Ratings that count existing controls.** The rating would depend on a Policy, and a control could count twice.
 - **Keeping the name `severity` for the level of risk.** Many readers take it to mean the consequence, which is
-  impact, and findings use it for how much of a risk they reopen.
+  impact, and findings use it for how bad they are.
 - **Structured fields for scale and reach.** No rule read them. The `rationale` holds those facts.
 - **Detectability as its own rating.** It bears on likelihood or impact (open question 18).
 - **A criterion that names its plan.** The register would then name a Policy.
@@ -950,4 +949,4 @@ Numbers are stable, because proposals 0008 and 0013 cite them.
 - 2026-12-22: Renamed a risk's `severity` to `risk-rating`, and left severity for findings. Removed `scale`,
   `reach`, `likelihood` on residuals, the numeric scales and score mappings, and the tolerance rule
 - 2026-12-22: Removed `max-severity` from the risk category
-- 2026-12-22: A finding's severity starts from the risk rating, as designed for gemara#626
+- 2026-12-22: A finding states a severity, which can be adjusted for an attached risk, as in gemara#626

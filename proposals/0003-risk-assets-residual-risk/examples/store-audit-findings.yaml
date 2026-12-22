@@ -15,14 +15,14 @@ findings:
     control:
       reference-id: store-controls
       entry-id: CTL-VPN-MFA
-    # the highest-rated risk the control mitigates on this bucket, rated Critical
+    # the highest-rated risk the control mitigates on this bucket
     risk:
       reference-id: store-risks
       entry-id: RSK-PII-EXTRACT
     severity: High
     rationale: >-
-      Lowered from Critical. The failure is partial: two service accounts skip MFA,
-      not every login.
+      Adjusted for the risk, which is rated Critical, because the failure is
+      partial: two service accounts skip MFA, not every login.
     recommendations:
       - text: Move the service accounts to workload identity and remove the old profile.
         required: true
