@@ -1,0 +1,107 @@
+metadata:
+  id: store-invoicing-policy
+  type: Policy
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Policy for the invoicing division
+  author:
+    id: finance
+    name: Finance
+    type: Group
+  mapping-references:
+    - id: store-assets
+      title: Online Store Assets
+      version: "1.0.0"
+    - id: store-risks
+      title: Online Store Risk Register
+      version: "1.0.0"
+    - id: store-controls
+      title: Store Control Catalog
+      version: "1.0.0"
+
+title: Invoicing Policy
+
+stakeholders:
+  parties:
+    - id: finance
+      name: Finance
+      type: Group
+  roles:
+    - id: fraud-owner
+      title: Fraud risk owner
+  assignments:
+    - role-id: fraud-owner
+      party-ids: [finance]
+
+contacts:
+  responsible: [fraud-owner]
+  accountable: [fraud-owner]
+
+scope:
+  in:
+    - id: invoicing-share
+      resources:
+        ids: ["invoicing-share-*"]
+      holds:
+        - reference-id: store-assets
+          entry-id: invoice-records
+      # invoice records are classified restricted, which the store handles at the amber level
+      applicability: [tlp-amber]
+    # shared infrastructure: it holds no asset itself, so it names none
+    - id: vpn-gateway
+      resources:
+        ids: ["vpn-gateway-*"]
+        environments: [production]
+
+selection:
+  controls:
+    - reference-id: store-controls
+      applicability: [tlp-amber] # the baseline
+      additions:
+        # only the red level requires this control; risks says which risk it addresses
+        - entry-id: CTL-BANK-CHANGE-CALLBACK
+          applicability: [tlp-red]
+
+# which risks those controls address, and what is left
+risks:
+  - treatment:
+      reference-id: store-risks
+      entry-id: MIT-FALSE-INVOICE
+    controls:
+      - reference-id: store-controls
+        entries:
+          - reference-id: CTL-VPN-MFA
+            remarks: MFA closes the VPN route a false invoice starts from.
+          - reference-id: CTL-BANK-CHANGE-CALLBACK
+            remarks: A call back to a known number catches a changed bank detail.
+    residual:
+      risk-rating: Medium
+      rationale: Bank detail changes need a call back to a known number.
+      accepted-by: [fraud-owner]
+      accepted-at: "2026-12-02T00:00:00Z"
+  - treatment:
+      reference-id: store-risks
+      entry-id: MIT-FIN-EXTRACT
+    controls:
+      - reference-id: store-controls
+        entries:
+          - reference-id: CTL-VPN-MFA
+            remarks: MFA closes the route to the invoicing file share.
+    residual:
+      risk-rating: Low
+      rationale: MFA closes the route.
+      accepted-by: [fraud-owner]
+      accepted-at: "2026-12-02T00:00:00Z"
+
+adherence:
+  assessment-plans:
+    - id: AP-VPN-MFA
+      reference-id: store-controls
+      entry-id: CTL-VPN-MFA.01
+      frequency: monthly
+      evaluation-methods:
+        - id: access-review
+          type: Behavioral
+          mode: Manual
+          required: true
+  non-compliance: Invoicing access is suspended for accounts without MFA.
