@@ -1,0 +1,139 @@
+metadata:
+  id: audit-storefront-2026-q1
+  type: AuditLog
+  gemara-version: "1.1.0"
+  date: "2026-04-02T09:00:00Z"
+  description: First-quarter audit of the storefront repository
+  author:
+    id: internal-audit
+    name: Internal Audit
+    type: Group
+  mapping-references:
+    - id: security-policy
+      title: Security Policy
+      version: "1.0.0"
+    - id: security-controls
+      title: Security Control Catalog
+      version: "1.0.0"
+    - id: secrets-corpus
+      title: Secrets Detection Corpus
+      version: "2026.1"
+
+target:
+  id: storefront
+  name: storefront
+  type: Software
+
+opinion: Passed with Conditions
+summary: >-
+  Both requirements were satisfied. The license scanner has no validation on record,
+  so its results carry less weight until it has one.
+
+policy:
+  reference-id: security-policy
+
+objectives:
+  - Establish whether the storefront met the security policy in the first quarter.
+
+method-validations:
+  - id: val-secrets-scan-2026q1
+    methods:
+      - plan:
+          reference-id: security-policy
+          entry-id: plan-secrets
+        method:
+          reference-id: security-policy
+          entry-id: EM-SECRETS-SCAN
+      - plan:
+          reference-id: security-policy
+          entry-id: plan-credentials-rotation
+        method:
+          reference-id: security-policy
+          entry-id: EM-SECRETS-SCAN
+    validated-by:
+      id: method-review-team
+      name: Method Review Team
+      type: Human
+    validated-at: "2026-01-15T00:00:00Z"
+    corpus:
+      reference-id: secrets-corpus
+    held-out-from-authoring: true
+    cases:
+      - id: case-01
+        exercises: AWS key committed in a YAML config
+        expected: Failed
+        actual: Failed
+      - id: case-02
+        exercises: Repository with no credentials
+        expected: Passed
+        actual: Passed
+
+verifications:
+  - effective-requirement:
+      control:
+        reference-id: security-controls
+        entry-id: CTL-SECRETS
+      requirement:
+        reference-id: security-controls
+        entry-id: CTL-SECRETS.01
+      text: Source repositories contain no credentials.
+      plan:
+        reference-id: security-policy
+        entry-id: plan-secrets
+    outcome: Satisfied
+    rationale: Every scan in the quarter passed.
+    fidelity:
+      - aspect: Method
+        method:
+          reference-id: security-policy
+          entry-id: EM-SECRETS-SCAN
+        determination: Satisfied
+      - aspect: Validation
+        method:
+          reference-id: security-policy
+          entry-id: EM-SECRETS-SCAN
+        validation: val-secrets-scan-2026q1
+        determination: Satisfied
+  - effective-requirement:
+      control:
+        reference-id: security-controls
+        entry-id: CTL-LICENSES
+      requirement:
+        reference-id: security-controls
+        entry-id: CTL-LICENSES.01
+      text: Every dependency has an approved license.
+      plan:
+        reference-id: security-policy
+        entry-id: plan-license-review
+    outcome: Satisfied
+    rationale: Every scan in the quarter passed.
+    fidelity:
+      # no validation is cited, so a consumer can find the gap
+      - aspect: Validation
+        method:
+          reference-id: security-policy
+          entry-id: EM-LICENSE-SCAN
+        determination: Not Satisfied
+        rationale: No validation of EM-LICENSE-SCAN was provided.
+
+findings:
+  - id: AUD-LICENSES
+    status: Undetermined
+    description: >-
+      The license scans passed, but nothing shows that the scanner catches an
+      unapproved license.
+    control:
+      reference-id: security-controls
+      entry-id: CTL-LICENSES
+    severity: Low
+    recommendations:
+      - text: Validate the license scanner against a reference corpus.
+        required: true
+
+observations:
+  - id: OBS-SECRETS
+    type: Strength
+    description: The secrets corpus was held out from the scanner's authors.
+    control:
+      reference-id: security-controls
+      entry-id: CTL-SECRETS
