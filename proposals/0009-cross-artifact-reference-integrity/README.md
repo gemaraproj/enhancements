@@ -6,7 +6,7 @@ authors:
   - "@nameetsinha7-hue"
 status: provisional  # provisional | implementable | implemented | deferred | rejected | withdrawn | replaced
 created: 2026-12-10
-last-updated: 2026-12-23
+last-updated: 2027-01-02
 tracking-issue: https://github.com/gemaraproj/enhancements/issues/9
 affected-repositories:
   - gemaraproj/gemara
@@ -173,7 +173,45 @@ These refinements came out of the follow-up discussion and review:
   `imports`. Requirement ids under an imported control, and anything that comes in through
   `extends`, aren't in the file, so those need a cross-artifact rule.
 
+### Policy references
+
+Proposals [0008](https://github.com/gemaraproj/enhancements/pull/12) and
+[0003](https://github.com/gemaraproj/enhancements/pull/15) change what a Policy references.
+@jpower432 listed the fields on [#10](https://github.com/gemaraproj/enhancements/pull/10#issuecomment-8285928588).
+Both proposals are still open, so these rows follow them and may move:
+
+| Field | Must resolve to |
+|:--|:--|
+| `selection.controls[]`: `additions`, `exclusions`, `constraints` | a control, never a single assessment requirement |
+| `selection.guidance[]`: `entries`, `exclusions`, `constraints` | a guideline |
+| `applicability` on a selection or an addition | an applicability group in the selected catalog |
+| `extends` | a Policy |
+| `assessment-plans[]`, and `applies-to` on a retention obligation | an assessment requirement |
+| `assessment-plans[].limits` | an acceptance limit in the risk register |
+| `risks[].treatment` | a mitigation or an acceptance in the risk register |
+| `risks[].controls` | a control |
+| `scope.in[].holds` | an asset in an `AssetCatalog` |
+
+Failures are checked in the same order as for logs: the artifact, then the entry, then its kind. An
+addition, exclusion or constraint that names an assessment requirement fails `ref.entry-kind`, since
+0008 only lets them name whole controls. `extends` names a whole Policy, not an entry, so the only
+failure it can have is `ref.artifact-exists`, when that Policy isn't there.
+
+These rules check that an entry exists and is the right kind, and nothing more. 0008 also says a
+Policy's `risks` and assessment plans name only what the Policy selects or inherits. That stays a
+Policy rule, because it depends on resolving the selection, not on whether the entry exists.
+
 The other reference fields get rows of their own in the design.
+
+### Warnings
+
+Some references resolve but may not be what the author meant. A checker reports these as warnings:
+the reference passes, and the checker says why it is worth a look.
+
+The first is `ref.entry-retired`: a reference that names an entry whose `state` is `Retired`. 0008
+skips retired entries when a Policy selects by level, so a Policy names one only directly, for
+example in an addition (0008's open question 24). The entry still exists and is the right kind, so
+it isn't a failure.
 
 ### Goals
 
@@ -184,8 +222,8 @@ The other reference fields get rows of their own in the design.
   and what a checker reports when the inherited entry can't be found.
 - Say which ids must be unique, and in what scope, counting inherited entries, so that a reference
   names exactly one entry.
-- Define the failures a checker reports, with stable rule ids such as `ref.entry-exists` and an
-  order between rules that overlap.
+- Define the failures and warnings a checker reports, with stable rule ids such as
+  `ref.entry-exists` and an order between rules that overlap.
 - Say what a checker reports when it can't check a reference: a target it can't reach or identify,
   an id that matches more than one entry, an unsupported version, a target that isn't a Gemara
   artifact, or a `reference-id` that names no declared mapping reference (the first hop, see
@@ -236,6 +274,10 @@ The design needs to answer:
   and what they return for a failure and for an unchecked reference.
 - **Inheritance.** How far a checker follows imports of imports, and whether `extends` brings in
   every entry of the catalog it names. The schema only says that a catalog "builds upon" it.
+- **Which references get `ref.entry-retired`.** 0008 raises it for Policies. For logs, 0008 says
+  a retired requirement isn't reported as `Not Run`, but all 23 EvaluationLogs fetched from
+  hub.grc.store on 2026-12-29 report the retired `OSPS-BR-01.02` that way. The same warning on logs
+  would fire on every one of them until their producers catch up.
 
 ## Design Details
 
@@ -261,3 +303,5 @@ The design needs to answer:
 
 - 2026-12-09: Tracking issue opened ([#9](https://github.com/gemaraproj/enhancements/issues/9))
 - 2026-12-10: Proposal opened as `provisional`
+- 2027-01-02: Added the Policy references from 0008 and 0003, and warnings, starting with
+  `ref.entry-retired`
